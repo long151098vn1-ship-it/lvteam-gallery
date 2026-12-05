@@ -4,7 +4,7 @@
 // - Các đường dẫn khác (/tao/, /assets/...) lấy nguyên từ GitHub Pages
 // Cần binding KV tên ALBUMS. Bản ghi: "a:<slug>" -> {f,t,d,c,at}; "f:<folderId>" -> slug.
 const ORIGIN = "https://long151098vn1-ship-it.github.io/lvteam-gallery";
-const RESERVED = new Set(["tao", "g", "assets", "api", "diem-dang", "index", "cloudflare", "functions"]);
+const RESERVED = new Set(["tao", "g", "assets", "api", "index", "cloudflare", "functions"]);
 
 const slugify = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")
   .toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "album";
@@ -54,7 +54,7 @@ async function album(slug, request, env) {
 <meta property="og:description" content="${esc((a.d ? a.d + " · " : "") + "LV TEAM · Phóng sự cưới ấn tượng")}">
 ${img ? `<meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta name="twitter:card" content="summary_large_image">` : ""}
 <meta property="og:url" content="${esc(new URL(request.url).origin + "/" + slug)}">
-<script>window.LV_ALBUM=${JSON.stringify(a).replace(/</g, "\\u003c")};</script>`;
+<script>window.LV_ALBUM=${JSON.stringify(a).replace(/</g, "\\x3c")};</script>`;
   const out = new HTMLRewriter()
     .on("title", {element(e) { e.setInnerContent(title); }})
     .on("head", {element(e) { e.append(meta, {html: true}); }})
