@@ -1,10 +1,31 @@
 # LV TEAM Gallery
 
 ## Cách dùng hằng ngày (cho nhân viên)
-Mở trang tạo link: https://long151098vn1-ship-it.github.io/lvteam-gallery/tao/
-Dán link thư mục Drive, kiểm tra tên/ngày, chọn ảnh bìa, rồi bấm Sao chép link để gửi khách.
-Trang khách (`g/`) đọc thẳng thư mục Drive mỗi lần mở, nên up thêm ảnh thì album tự cập nhật.
-Cần Google API key (chỉ bật Drive API, giới hạn cho trang github.io này) điền vào `assets/config.js`.
+Mở trang tạo link: **https://album.lvteam.workers.dev/tao/**
+1. Dán link thư mục Google Drive (thư mục để chế độ "Bất kỳ ai có đường liên kết").
+2. Kiểm tra tên cô dâu chú rể và ngày (tự đoán từ tên thư mục).
+3. Ảnh bìa tự chọn ảnh trang trí không có người. Muốn đổi thì bấm ảnh khác.
+4. Bấm **Sao chép** để lấy link ngắn gửi khách, ví dụ `https://album.lvteam.workers.dev/my-the`.
+
+Trang khách đọc thẳng thư mục Drive mỗi lần mở, nên up thêm ảnh là album tự cập nhật.
+Cùng một thư mục Drive thì luôn giữ đúng một link. Tạo lại chỉ cập nhật tên, ngày và ảnh bìa.
+
+## Bản chốt (tag `chot-v1`, 05/12/2026)
+- **Trang tạo link** (`tao/`): đọc Drive bằng API key. Gợi ý ảnh bìa bằng nhận diện khuôn mặt (face-api SSD) và nhận diện người (coco-ssd) để loại ảnh có người, rồi chấm điểm độ nét và độ sáng.
+- **Trang khách** (`g/`):
+  - Nền xanh thương hiệu, bìa phủ tối với tên cô dâu chú rể to ở giữa.
+  - Lưới ảnh 4 cột tràn viền.
+  - Thả tim, mục Yêu thích (lưu trên máy khách), tick chọn ảnh để tải gốc, tải hết ảnh yêu thích.
+- **Thứ tự ảnh**: theo giờ chụp (EXIF) nếu file còn giữ, không thì theo tên file. Muốn xếp theo giờ chụp, lúc xuất ảnh để Metadata là "All Metadata".
+- **Link ngắn**: Cloudflare Worker `album` (mã nguồn ở `cloudflare/worker.js`, dán vào trình sửa của Worker).
+  - Lấy trang từ GitHub Pages, gắn tiêu đề `ALBUM | Tên` kèm ảnh bìa khi gửi qua Zalo/Messenger.
+  - Lưu album trong KV `lvalbum_albums` (binding `ALBUMS`): `a:<slug>` lưu thông tin album, `f:<folderId>` lưu slug.
+- **Tài khoản**:
+  - GitHub `long151098vn1-ship-it` (GitHub Pages, nhánh main).
+  - Cloudflare đăng nhập bằng Google lvmedia123456.
+  - Google Cloud project `lv-team-gallery`: API key chỉ bật Drive API, chỉ cho phép `*.github.io` và `album.lvteam.workers.dev`.
+- Sửa code xong: push lên main, đợi GitHub Pages cập nhật (khoảng 1 phút). Riêng `cloudflare/worker.js` phải dán lại vào Cloudflare rồi bấm Deploy.
+- Khi đổi `assets/*.js` thì tăng số `?v=` trong `tao/index.html` và `g/index.html` để trình duyệt không dùng bản cũ.
 
 ## Cách cũ (tạo trang tĩnh bằng script)
 
