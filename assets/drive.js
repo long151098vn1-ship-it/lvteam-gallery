@@ -26,7 +26,7 @@
     do {
       const p = {
         q: `'${parent}' in parents and trashed = false`,
-        fields: "nextPageToken,files(id,name,mimeType,imageMediaMetadata(width,height,rotation))",
+        fields: "nextPageToken,files(id,name,mimeType,imageMediaMetadata(width,height,rotation,time))",
         pageSize: "1000", includeItemsFromAllDrives: "true",
       };
       if (pageToken) p.pageToken = pageToken;
@@ -48,7 +48,7 @@
     await Promise.all(subs.sort((a, b) => nat(a.name, b.name)).map(s => walk(s.id, onFile)));
   }
 
-  // Trả về {name, sections:[{name, items:[[id, tên, rộng, cao]]}], films:[{id, name}]}
+  // Trả về {name, sections:[{name, items:[[id, tên, rộng, cao, giờ chụp]]}], films:[{id, name}]}
   async function loadGallery(folderId, onProgress) {
     const [meta, top] = await Promise.all([
       api(`files/${folderId}`, {fields: "id,name,mimeType"}),
@@ -64,7 +64,7 @@
         const m = f.imageMediaMetadata || {};
         let w = m.width || 0, h = m.height || 0;
         if (m.rotation === 1 || m.rotation === 3) [w, h] = [h, w];
-        s.items.push([f.id, f.name, w, h]);
+        s.items.push([f.id, f.name, w, h, m.time || ""]);
         if (++count % 200 === 0 && onProgress) onProgress(count);
       } else if (VID.test(f.name) || (f.mimeType || "").startsWith("video/")) {
         films.push({id: f.id, name: f.name.replace(/\.[^.]+$/, "").replace(/[|_]+/g, " ").trim(), path: s.name});
@@ -80,7 +80,8 @@
     }));
     sections.sort((a, b) => nat(a.name, b.name));
     if (root.items.length) sections.unshift(root);
-    sections.forEach(s => s.items.sort((a, b) => nat(a[1], b[1])));
+    // Xếp theo giờ chụp (EXIF "2026:11:29 10:12:33"); ảnh không có giờ chụp xếp theo tên, để cuối
+    sections.forEach(s => s.items.sort((a, b) => (a[4] || "~").localeCompare(b[4] || "~") || nat(a[1], b[1])));
     films.sort((a, b) => nat(a.path + a.name, b.path + b.name));
     return {name: meta.name, sections: sections.filter(s => s.items.length), films};
   }

@@ -190,8 +190,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=4"></script>
-<script src="../assets/drive.js?v=4"></script>
+<script src="../assets/config.js?v=5"></script>
+<script src="../assets/drive.js?v=5"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -292,14 +292,18 @@ function loadFaces() {
 }
 // 2 mặt chính cỡ gần nhau, không ai chen = ảnh cặp đôi; 0 mặt hoặc đông người = bị trừ
 async function faceScore(img) {
-  const dets = await faceapi.detectAllFaces(img, new faceapi.SsdMobilenetv1Options({minConfidence: .5, maxResults: 40}));
-  const hs = dets.map(f => f.box.height / img.naturalHeight).sort((a, b) => b - a);
-  if (!hs.length) return -2;
-  const big = hs[0], main = hs.filter(h => h >= big * .45), extra = hs.length - main.length;
+  const all = await faceapi.detectAllFaces(img, new faceapi.SsdMobilenetv1Options({minConfidence: .3, maxResults: 40}));
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const sure = all.filter(f => f.score >= .5).map(f => ({h: f.box.height / H, x: (f.box.x + f.box.width / 2) / W})).sort((a, b) => b.h - a.h);
+  // mặt "có thể có" (người quay nghiêng, khuất) → dấu hiệu ảnh đông người
+  const maybe = all.filter(f => f.score < .5 && f.box.height / H >= .05).reduce((n, f) => n + f.score, 0);
+  if (!sure.length) return -2 - maybe * .3;
+  const big = sure[0].h, main = sure.filter(f => f.h >= big * .45), extra = sure.length - main.length;
   const size = big < .05 ? -1 : big < .08 ? .3 : big <= .45 ? 1 : .4;   // mặt quá nhỏ (toàn cảnh) / quá to (cận mặt)
-  if (main.length === 2) return 3 + size + (main[1] / main[0] > .6 ? .5 : 0) - Math.min(1.5, extra * .4);
-  if (main.length === 1) return .8 + size - Math.min(1.5, extra * .4);
-  return -.6 * (main.length - 2) - Math.min(1.5, extra * .3) + size * .3;
+  const crowd = Math.min(2, extra * .4 + maybe * .8);
+  if (main.length === 2) return 3 + size + (main[1].h / main[0].h > .6 ? .5 : 0) - (Math.abs(main[0].x - main[1].x) > .4 ? .6 : 0) - crowd;
+  if (main.length === 1) return .8 + size - crowd;
+  return -.6 * (main.length - 2) - crowd + size * .3;
 }
 // Tỉ lệ vùng trắng sáng ít màu ở nửa dưới giữa ảnh (váy cưới / áo dài trắng)
 function whiteDress(img) {
@@ -326,7 +330,7 @@ async function suggestCovers(d0) {
   if (data !== d0) return;
   if (await faces) {
     for (const x of imgs) {
-      try { const f = await faceScore(x[2]); x[0] += f + (f > 3 && whiteDress(x[2]) > .06 ? 1 : 0); } catch (e) {}
+      try { const f = await faceScore(x[2]); x[0] += f + (f > 3 && whiteDress(x[2]) > .06 ? .6 : 0); } catch (e) {}
       if (data !== d0) return;
     }
   }
