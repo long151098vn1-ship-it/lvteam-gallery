@@ -240,14 +240,16 @@ async function check() {
 const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 // Tên thư mục thường có dạng "29.11 Hà-Kim" → lấy "Hà & Kim"
 function guessTitle(name) {
-  let t = name.replace(/\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?/g, "").replace(/\b(album|anh|ảnh|cuoi|cưới|wedding|lvteam|lv team)\b/gi, "").trim();
-  t = t.replace(/\s*[-–+&]\s*/g, " & ").replace(/\s+/g, " ").replace(/^&\s*|\s*&$/g, "").trim();
+  let t = name.replace(/[|_]+/g, " ").replace(/\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?/g, "").replace(/\b(album|anh|ảnh|cuoi|cưới|wedding|lvteam|lv team)\b/gi, "").trim();
+  t = t.replace(/\s+[-–+&]\s+|(?<=\S)[-–+&](?=\S)/g, " & ").replace(/\s+/g, " ").replace(/^&\s*|\s*&$/g, "").trim();
   return t || name;
 }
 function guessDate(name) {
   const m = name.match(/(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?/);
   if (!m) return "";
-  const y = m[3] ? (m[3].length === 2 ? "20" + m[3] : m[3]) : new Date().getFullYear();
+  const now = new Date();
+  let y = m[3] ? (m[3].length === 2 ? "20" + m[3] : m[3]) : now.getFullYear();
+  if (!m[3] && new Date(y, +m[2] - 1, +m[1]) > now) y--;
   return `${m[1].padStart(2, "0")} · ${m[2].padStart(2, "0")} · ${y}`;
 }
 
