@@ -280,20 +280,50 @@ function scoreImg(img) {
   return sharp * 4 + Math.min(sd, .28) * 2 - Math.abs(mean - .47) * 1.6 - Math.max(0, s - .55) * 1.5
     + (sk > .03 && sk < .35 ? .25 : 0);
 }
+// Nhận diện khuôn mặt (tải 1 lần, ~1.5MB) để ưu tiên ảnh có cô dâu + chú rể rõ mặt
+const FACE_CDN = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15";
+let faceReady = null;
+function loadFaces() {
+  if (!faceReady) faceReady = new Promise((res, rej) => {
+    const sc = document.createElement("script"); sc.src = FACE_CDN + "/dist/face-api.js";
+    sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+  }).then(() => faceapi.nets.tinyFaceDetector.loadFromUri(FACE_CDN + "/model/")).then(() => true, () => false);
+  return faceReady;
+}
+// Điểm theo khuôn mặt: 2 mặt rõ, cỡ gần nhau = ảnh cặp đôi; 0 mặt hoặc đông người = bị trừ
+async function faceScore(img) {
+  const dets = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({inputSize: 512, scoreThreshold: .45}));
+  const hs = dets.map(f => f.box.height / img.naturalHeight).sort((a, b) => b - a);
+  if (!hs.length) return -2;
+  const main = hs.filter(h => h >= hs[0] * .45);   // bỏ mặt khách nhỏ phía sau
+  const big = hs[0];
+  const size = big < .05 ? -1 : big < .08 ? .3 : big <= .4 ? 1 : .4;  // mặt quá nhỏ (ảnh toàn cảnh) hoặc quá to (cận mặt)
+  if (main.length === 2) return 2.5 + size + (main[1] / main[0] > .6 ? .6 : 0) - (hs.length > 2 ? .3 : 0);
+  if (main.length === 1) return .8 + size;
+  if (main.length === 3) return -.3 + size * .5;
+  return -1.5;
+}
 async function suggestCovers(d0) {
   const all = d0.sections.flatMap(s => s.items).filter(it => !it[2] || it[2] > it[3] * 1.15);
   const pool = all.length ? all : d0.sections.flatMap(s => s.items);
-  const N = Math.min(48, pool.length), from = Math.floor(pool.length * .08);
+  const N = Math.min(90, pool.length), from = Math.floor(pool.length * .05);
   const cand = [...new Set(Array.from({length: N}, (_, i) => pool[Math.min(pool.length - 1, from + Math.floor(i * (pool.length - from) / N))]))];
-  const scored = [];
+  const faces = loadFaces();
+  const imgs = [];
   await Promise.all(cand.map(it => new Promise(res => {
     const im = new Image(); im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer";
-    im.onload = () => { try { scored.push([scoreImg(im), it]); } catch (e) {} res(); };
-    im.onerror = res; im.src = thumb(it[0], 200);
+    im.onload = () => { try { imgs.push([scoreImg(im), it, im]); } catch (e) {} res(); };
+    im.onerror = res; im.src = thumb(it[0], 640);
   })));
   if (data !== d0) return;
-  scored.sort((a, b) => b[0] - a[0]);
-  sugg = scored.slice(0, 18).map(x => x[1]);
+  if (await faces) {
+    for (const x of imgs) {
+      try { x[0] += await faceScore(x[2]); } catch (e) {}
+      if (data !== d0) return;
+    }
+  }
+  imgs.sort((a, b) => b[0] - a[0]);
+  sugg = imgs.slice(0, 18).map(x => x[1]);
   if (!userPicked && sugg.length) { cover = sugg[0][0]; update(); }
   if (pickSec === 0) buildPicker();
 }
@@ -312,7 +342,7 @@ function buildPicker() {
 }
 function morePick() {
   const s = pickLists()[pickSec]; if (!s) return;
-  if (pickSec === 0 && !sugg) { $("picker").innerHTML = '<p style="grid-column:1/-1;font-size:13px;color:var(--muted);padding:20px 0"><span class="spin"></span>Đang tìm ảnh đẹp để làm bìa…</p>'; $("pickMore").classList.add("hidden"); return; }
+  if (pickSec === 0 && !sugg) { $("picker").innerHTML = '<p style="grid-column:1/-1;font-size:13px;color:var(--muted);padding:20px 0"><span class="spin"></span>Đang tìm ảnh cô dâu chú rể đẹp để làm bìa… (khoảng 20–40 giây)</p>'; $("pickMore").classList.add("hidden"); return; }
   const end = Math.min(pickShown + PICK_BATCH, s.items.length);
   for (let i = pickShown; i < end; i++) {
     const [id, name] = s.items[i];
