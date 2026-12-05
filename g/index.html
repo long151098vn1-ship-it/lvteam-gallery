@@ -273,8 +273,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=3"></script>
-<script src="../assets/drive.js?v=3"></script>
+<script src="../assets/config.js?v=4"></script>
+<script src="../assets/drive.js?v=4"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -282,8 +282,9 @@ const full = id => `https://lh3.googleusercontent.com/d/${id}=s0`;
 const BATCH = 48;
 const HEART = '<svg><use href="#i-heart"/></svg>';
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-const [code, tabKey] = location.hash.slice(1).split("~");
-const P = LVDrive.decode(code || "");
+const SHORT = !!window.LV_ALBUM;
+const [code, tabKey] = SHORT ? ["", location.hash.slice(1).replace(/^~/, "")] : location.hash.slice(1).split("~");
+const P = SHORT ? window.LV_ALBUM : LVDrive.decode(code || "");
 let D, tabs = [], cur = null, shown = 0, byId = new Map();
 
 /* ---------- Yêu thích (lưu trên máy của khách) ---------- */
@@ -450,7 +451,7 @@ function select(key) {
   if (cur.fav) cur.items = D.sections.flatMap(s => s.items).filter(it => favs.has(it[0]));
   if (cur.films && selecting) setSelecting(false);
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.k === cur.key));
-  history.replaceState(null, "", "#" + code + (cur === tabs[0] ? "" : "~" + cur.key));
+  history.replaceState(null, "", SHORT ? (cur === tabs[0] ? location.pathname : "#" + cur.key) : "#" + code + (cur === tabs[0] ? "" : "~" + cur.key));
   $("secTitle").textContent = cur.name;
   $("grid").innerHTML = ""; $("films").innerHTML = ""; shown = 0;
   $("secHint").hidden = $("secDl").hidden = true;
@@ -562,7 +563,7 @@ $("lbStage").addEventListener("touchend", e => {
 /* ---------- Chia sẻ ---------- */
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2400); }
 $("shareBtn").onclick = async () => {
-  const url = location.href.split("~")[0];
+  const url = SHORT ? location.origin + location.pathname : location.href.split("~")[0];
   if (navigator.share) { try { await navigator.share({title: document.title, url}); return; } catch (e) {} }
   try { await navigator.clipboard.writeText(url); toast("Đã sao chép link album"); } catch (e) { prompt("Link:", url); }
 };

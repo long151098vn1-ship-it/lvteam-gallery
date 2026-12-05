@@ -190,8 +190,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=3"></script>
-<script src="../assets/drive.js?v=3"></script>
+<script src="../assets/config.js?v=4"></script>
+<script src="../assets/drive.js?v=4"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -338,7 +338,24 @@ function update() {
   const p = {f: folder, t};
   if (d) p.d = d;
   if (cover) p.c = cover;
-  $("out").value = GALLERY + "#" + LVDrive.encode(p);
+  cur_p = p;
+  if (SHORTAPI) {
+    const h = history_().find(x => x.f === folder && x.url && !x.url.includes("#"));
+    $("out").value = h ? h.url : location.origin + "/" + slugify(t);
+  } else $("out").value = GALLERY + "#" + LVDrive.encode(p);
+}
+// Trên lvalbum.pages.dev: lưu album lên máy chủ và nhận link ngắn dạng /ten-co-dau-chu-re
+const SHORTAPI = !/github\.io$|^localhost$|^127\./.test(location.hostname);
+let cur_p = null;
+const slugify = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")
+  .toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "album";
+async function finalLink() {
+  if (!SHORTAPI) return $("out").value;
+  const r = await fetch("/api/album", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(cur_p)});
+  if (!r.ok) throw new Error("api " + r.status);
+  const j = await r.json();
+  $("out").value = j.url;
+  return j.url;
 }
 $("title").oninput = $("date").oninput = update;
 
@@ -371,8 +388,22 @@ async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast("Đã sao chép link, dán gửi khách nhé"); }
   catch (e) { $("out").select(); document.execCommand("copy"); toast("Đã sao chép link"); }
 }
-$("copyBtn").onclick = () => { remember(); copy($("out").value); };
-$("openBtn").onclick = () => { remember(); open($("out").value, "_blank"); };
+$("copyBtn").onclick = async () => {
+  const p = finalLink();
+  p.then(remember, () => {});
+  try {
+    // Safari chỉ cho chép vào bộ nhớ ngay trong lúc bấm, nên chép "lời hứa" link
+    await navigator.clipboard.write([new ClipboardItem({"text/plain": p.then(u => new Blob([u], {type: "text/plain"}))})]);
+    toast("Đã sao chép link, dán gửi khách nhé");
+  } catch (e) {
+    try { copy(await p); } catch (e2) { toast("Chưa tạo được link, thử lại sau ít giây"); }
+  }
+};
+$("openBtn").onclick = async () => {
+  const w = open("about:blank", "_blank");
+  try { const u = await finalLink(); remember(); if (w) w.location = u; else location.href = u; }
+  catch (e) { if (w) w.close(); toast("Chưa tạo được link, thử lại sau ít giây"); }
+};
 $("loadBtn").onclick = check;
 $("link").addEventListener("paste", () => setTimeout(check, 0));
 $("link").addEventListener("keydown", e => { if (e.key === "Enter") check(); });
