@@ -69,12 +69,12 @@
 
   /* Ảnh bìa */
   .cover-wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:18px;align-items:start}
-  .preview{position:sticky;top:16px;aspect-ratio:4/5;overflow:hidden;background:#222;color:#fff;display:flex;align-items:flex-end;justify-content:center;text-align:center;border-radius:2px}
-  .preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.82)}
-  .preview::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,0) 35%,rgba(0,0,0,.55))}
-  .preview .in{position:relative;z-index:1;padding:0 16px 34px}
+  .preview{position:sticky;top:16px;aspect-ratio:4/5;overflow:hidden;background:#222;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:2px}
+  .preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72) saturate(.92)}
+  .preview::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(8,12,10,.35) 0%,rgba(8,12,10,.5) 60%,rgba(8,12,10,.72) 100%),linear-gradient(180deg,rgba(0,0,0,.15),rgba(10,14,11,.55))}
+  .preview .in{position:relative;z-index:1;padding:0 14px}
   .preview .b{font-size:8px;letter-spacing:.45em;text-transform:uppercase}
-  .preview .t{font-family:var(--serif);font-weight:300;font-size:clamp(30px,4.5vw,44px);line-height:1;margin:10px 0 6px}
+  .preview .t{font-family:var(--serif);font-weight:300;font-size:clamp(40px,6vw,60px);line-height:1;margin:12px 0 8px;text-shadow:0 2px 20px rgba(0,0,0,.35)}
   .preview .d{font-family:var(--serif);font-style:italic;font-size:15px}
   .picker-head{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   .picker-head button{padding:6px 14px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
@@ -257,7 +257,7 @@ function guessDate(name) {
   return `${m[1].padStart(2, "0")} · ${m[2].padStart(2, "0")} · ${y}`;
 }
 
-// ---- Tự gợi ý ảnh bìa: chấm điểm ảnh ngang theo độ nét, độ sáng, tương phản và có người trong ảnh ----
+// ---- Tự gợi ý ảnh bìa: ảnh trang trí không có người, nét, sáng vừa ----
 let sugg = null, userPicked = false;
 const pickLists = () => [{name: "✦ Gợi ý ảnh bìa", items: sugg || []}, ...data.sections];
 function scoreImg(img) {
@@ -277,10 +277,9 @@ function scoreImg(img) {
   for (let j = 0; j < n; j++) v += (L[j] - mean) ** 2;
   for (let y = 1; y < H - 1; y++) for (let k = 1; k < W - 1; k++) { const j = y * W + k; lap += Math.abs(4 * L[j] - L[j - 1] - L[j + 1] - L[j - W] - L[j + W]); }
   const sd = Math.sqrt(v / n), sharp = lap / ((W - 2) * (H - 2)), s = sat / n, sk = skin / n;
-  return sharp * 4 + Math.min(sd, .28) * 2 - Math.abs(mean - .47) * 1.6 - Math.max(0, s - .55) * 1.5
-    + (sk > .03 && sk < .35 ? .25 : 0);
+  return sharp * 4 + Math.min(sd, .28) * 2 - Math.abs(mean - .47) * 1.6 - Math.max(0, s - .55) * 1.5;
 }
-// Nhận diện khuôn mặt (SSD, tải 1 lần ~6MB) để ưu tiên ảnh chỉ có cô dâu + chú rể rõ mặt
+// Nhận diện khuôn mặt (SSD, tải 1 lần ~6MB) để loại ảnh có người
 const FACE_CDN = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15";
 let faceReady = null;
 function loadFaces() {
@@ -290,47 +289,40 @@ function loadFaces() {
   }).then(() => faceapi.nets.ssdMobilenetv1.loadFromUri(FACE_CDN + "/model/")).then(() => true, () => false);
   return faceReady;
 }
-// 2 mặt chính cỡ gần nhau, không ai chen = ảnh cặp đôi; 0 mặt hoặc đông người = bị trừ
+// Ảnh bìa = ảnh trang trí KHÔNG có người: có mặt người (kể cả mặt khuất, nghiêng) đều bị trừ mạnh
 async function faceScore(img) {
-  const all = await faceapi.detectAllFaces(img, new faceapi.SsdMobilenetv1Options({minConfidence: .3, maxResults: 40}));
-  const W = img.naturalWidth, H = img.naturalHeight;
-  const sure = all.filter(f => f.score >= .5).map(f => ({h: f.box.height / H, x: (f.box.x + f.box.width / 2) / W})).sort((a, b) => b.h - a.h);
-  // mặt "có thể có" (người quay nghiêng, khuất) → dấu hiệu ảnh đông người
-  const maybe = all.filter(f => f.score < .5 && f.box.height / H >= .05).reduce((n, f) => n + f.score, 0);
-  if (!sure.length) return -2 - maybe * .3;
-  const big = sure[0].h, main = sure.filter(f => f.h >= big * .45), extra = sure.length - main.length;
-  const size = big < .05 ? -1 : big < .08 ? .3 : big <= .45 ? 1 : .4;   // mặt quá nhỏ (toàn cảnh) / quá to (cận mặt)
-  const crowd = Math.min(2, extra * .4 + maybe * .8);
-  if (main.length === 2) return 3 + size + (main[1].h / main[0].h > .6 ? .5 : 0) - (Math.abs(main[0].x - main[1].x) > .4 ? .6 : 0) - crowd;
-  if (main.length === 1) return .8 + size - crowd;
-  return -.6 * (main.length - 2) - crowd + size * .3;
+  const all = await faceapi.detectAllFaces(img, new faceapi.SsdMobilenetv1Options({minConfidence: .25, maxResults: 40}));
+  const sure = all.filter(f => f.score >= .5).length;
+  const maybe = all.filter(f => f.score < .5).reduce((n, f) => n + f.score, 0);
+  return sure ? -3 - sure * .3 : 2.5 - maybe * 2.5;
 }
-// Tỉ lệ vùng trắng sáng ít màu ở nửa dưới giữa ảnh (váy cưới / áo dài trắng)
-function whiteDress(img) {
+// Tỉ lệ màu da (tay, lưng người không thấy mặt)
+function skinRatio(img) {
   const W = 64, H = Math.round(64 * img.naturalHeight / img.naturalWidth) || 42;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, W, H);
-  const d = x.getImageData(Math.round(W * .15), Math.round(H * .4), Math.round(W * .7), Math.round(H * .6)).data;
-  let w = 0;
-  for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (mx > 200 && mx - mn < 30) w++; }
-  return w / (d.length / 4);
+  const d = x.getImageData(0, 0, W, H).data; let k = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2], cb = 128 - .169 * r - .331 * g + .5 * b, cr = 128 + .5 * r - .419 * g - .081 * b;
+    if (cb > 85 && cb < 125 && cr > 138 && cr < 168 && r > 80) k++;
+  }
+  return k / (W * H);
 }
 async function suggestCovers(d0) {
-  const all = d0.sections.flatMap(s => s.items).filter(it => !it[2] || it[2] > it[3] * 1.15);
-  const pool = all.length ? all : d0.sections.flatMap(s => s.items);
-  const N = Math.min(200, pool.length), from = Math.floor(pool.length * .05);
+  const pool = d0.sections.flatMap(s => s.items);   // ảnh dọc bị trừ nhẹ vì bìa trên máy tính là khung ngang
+  const N = Math.min(200, pool.length), from = 0;
   const cand = [...new Set(Array.from({length: N}, (_, i) => pool[Math.min(pool.length - 1, from + Math.floor(i * (pool.length - from) / N))]))];
   const faces = loadFaces();
   const imgs = [];
   await Promise.all(cand.map(it => new Promise(res => {
     const im = new Image(); im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer";
-    im.onload = () => { try { imgs.push([scoreImg(im), it, im]); } catch (e) {} res(); };
+    im.onload = () => { try { imgs.push([scoreImg(im), it, im, skinRatio(im)]); } catch (e) {} res(); };
     im.onerror = res; im.src = thumb(it[0], 512);
   })));
   if (data !== d0) return;
   if (await faces) {
     for (const x of imgs) {
-      try { const f = await faceScore(x[2]); x[0] += f + (f > 3 && whiteDress(x[2]) > .06 ? .6 : 0); } catch (e) {}
+      try { x[0] += await faceScore(x[2]) - x[3] * 4 - (x[1][2] && x[1][2] < x[1][3] ? .5 : 0); } catch (e) {}
       if (data !== d0) return;
     }
   }
@@ -354,7 +346,7 @@ function buildPicker() {
 }
 function morePick() {
   const s = pickLists()[pickSec]; if (!s) return;
-  if (pickSec === 0 && !sugg) { $("picker").innerHTML = '<p style="grid-column:1/-1;font-size:13px;color:var(--muted);padding:20px 0"><span class="spin"></span>Đang tìm ảnh cô dâu chú rể đẹp để làm bìa… (khoảng 10–30 giây)</p>'; $("pickMore").classList.add("hidden"); return; }
+  if (pickSec === 0 && !sugg) { $("picker").innerHTML = '<p style="grid-column:1/-1;font-size:13px;color:var(--muted);padding:20px 0"><span class="spin"></span>Đang tìm ảnh trang trí đẹp để làm bìa… (khoảng 10–30 giây)</p>'; $("pickMore").classList.add("hidden"); return; }
   const end = Math.min(pickShown + PICK_BATCH, s.items.length);
   for (let i = pickShown; i < end; i++) {
     const [id, name] = s.items[i];
