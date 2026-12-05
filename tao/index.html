@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tạo link album · LV TEAM</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Be+Vietnam+Pro:wght@300;400;500;600&family=Bodoni+Moda:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121512; --card:rgba(255,255,255,.045); --ink:#f3f1ec; --muted:rgba(243,241,236,.55); --line:rgba(255,255,255,.12);
+    --accent:#d9cdb8; --accent-soft:rgba(255,255,255,.08); --bad:#e59a8c; --good:#a9d3a7;
+    --serif:"Cormorant Garamond",Georgia,serif; --logo:"Bodoni Moda","Cormorant Garamond",serif; --sans:"Be Vietnam Pro",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg)}
+  body{color:var(--ink);font-family:var(--sans);font-weight:300;-webkit-font-smoothing:antialiased;min-height:100vh;
+    background:
+      radial-gradient(ellipse at 30% 20%,rgba(120,140,120,.16),transparent 55%),
+      radial-gradient(ellipse at 75% 70%,rgba(90,105,90,.14),transparent 60%),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 23px,rgba(0,0,0,.25) 23px 26px,transparent 26px 41px,rgba(255,255,255,.02) 41px 47px,transparent 47px 64px),
+      linear-gradient(180deg,#1b201b,#0d0f0d);
+    background-attachment:fixed}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  .wrap{position:relative;max-width:920px;margin:0 auto;padding:0 16px}
+
+  header{text-align:center;padding:72px 0 44px}
+  .logo{font-family:var(--logo);font-weight:400;font-size:clamp(44px,8vw,72px);letter-spacing:.16em;line-height:1;padding-left:.16em}
+  .tag{font-family:var(--serif);font-size:clamp(13px,2vw,16px);letter-spacing:.32em;text-transform:uppercase;margin-top:14px;padding-left:.32em}
+  .since{font-family:var(--serif);font-style:italic;font-size:13px;letter-spacing:.12em;color:var(--muted);margin-top:6px}
+  .rule{width:56px;height:1px;background:var(--line);margin:30px auto 24px}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(26px,4vw,34px);letter-spacing:.04em}
+  .sub{color:var(--muted);font-size:14px;line-height:1.75;max-width:500px;margin:10px auto 0}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:clamp(18px,3vw,30px);margin-bottom:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .step{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .num{font-family:var(--serif);font-size:30px;line-height:1;color:var(--accent);min-width:22px}
+  .step h2{font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:.03em}
+  .step .hint{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+  label{display:block;font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+  .field{margin-bottom:6px}
+  input[type=text],input[type=url]{width:100%;padding:15px 16px;border:1px solid var(--line);border-radius:3px;background:rgba(0,0,0,.25);font-size:15px;outline:none;transition:.2s}
+  input::placeholder{color:rgba(243,241,236,.3)}
+  input:focus{border-color:rgba(255,255,255,.45);background:rgba(0,0,0,.35)}
+  .row{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:15px 26px;border-radius:3px;background:var(--ink);color:#141714;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;transition:.25s;white-space:nowrap}
+  .btn:hover{background:#fff}
+  .btn:disabled{opacity:.35;cursor:default}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.4)}
+  .btn.ghost:hover{background:rgba(255,255,255,.08)}
+  .paste{display:flex;gap:10px}
+  .paste input{flex:1;min-width:0}
+
+  .status{margin-top:14px;font-size:13px;line-height:1.6;color:var(--muted);min-height:20px}
+  .status b{font-weight:500;color:var(--ink)}
+  .status.bad{color:var(--bad)}
+  .status.ok{color:var(--good)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:12px;color:var(--muted)}
+  .help{margin-top:14px;font-size:13px;line-height:1.8;background:rgba(229,154,140,.08);border:1px solid rgba(229,154,140,.3);border-radius:3px;padding:12px 16px}
+  .help b{font-weight:500}
+
+  .hidden{display:none !important}
+
+  /* Ảnh bìa */
+  .cover-wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:18px;align-items:start}
+  .preview{position:sticky;top:16px;aspect-ratio:4/5;overflow:hidden;background:#222;color:#fff;display:flex;align-items:flex-end;justify-content:center;text-align:center;border-radius:2px}
+  .preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.82)}
+  .preview::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,0) 35%,rgba(0,0,0,.55))}
+  .preview .in{position:relative;z-index:1;padding:0 16px 34px}
+  .preview .b{font-size:8px;letter-spacing:.45em;text-transform:uppercase}
+  .preview .t{font-family:var(--serif);font-weight:300;font-size:clamp(30px,4.5vw,44px);line-height:1;margin:10px 0 6px}
+  .preview .d{font-family:var(--serif);font-style:italic;font-size:15px}
+  .picker-head{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .picker-head button{padding:6px 14px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .picker-head button.on{background:var(--ink);border-color:var(--ink);color:#141714}
+  .picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;max-height:560px;overflow:auto;padding-right:4px}
+  .picker button{position:relative;aspect-ratio:1;border-radius:2px;overflow:hidden;background:#222}
+  .picker img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s,opacity .3s;opacity:.85}
+  .picker button:hover img{transform:scale(1.05);opacity:1}
+  .picker button.on img{opacity:1}
+  .picker button.on{outline:2px solid #fff;outline-offset:-2px}
+  .picker button.on::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:#fff;color:#141714;font-size:12px;display:grid;place-items:center}
+  .picker-more{display:block;margin:10px auto 0;font-size:12px;color:var(--accent);padding:6px}
+
+  /* Kết quả */
+  .result{background:rgba(243,241,236,.94);color:#141714;border-color:transparent}
+  .result .num{color:#8a7a5f}
+  .linkbox input{background:#fff;border-color:#ddd6ca;color:#141714;font-size:13px}
+  .linkbox input:focus{background:#fff;border-color:#141714}
+  .result .btn{background:#141714;color:#fff}
+  .result .btn.ghost{background:transparent;color:#141714;border-color:#141714}
+  .result .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .result .note{font-size:12px;color:#6d675e;margin-top:14px;line-height:1.7}
+
+  /* Lịch sử */
+  .hist h3{font-family:var(--serif);font-weight:400;font-size:20px;margin-bottom:10px}
+  .hist ul{list-style:none}
+  .hist li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .hist li img{width:44px;height:44px;border-radius:2px;object-fit:cover;background:#222;flex:none}
+  .hist .info{flex:1;min-width:0}
+  .hist .info b{display:block;font-weight:400;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist .info span{font-size:12px;color:var(--muted)}
+  .hist li button{font-size:12px;color:var(--accent);padding:6px 8px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#141714;padding:12px 22px;border-radius:99px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  footer{text-align:center;color:var(--muted);font-family:var(--serif);font-style:italic;font-size:15px;letter-spacing:.08em;padding:34px 0 56px}
+  footer small{display:block;font-family:var(--sans);font-style:normal;font-size:10px;letter-spacing:.3em;text-transform:uppercase;margin-top:8px}
+  .spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;display:inline-block;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  @media (max-width:720px){
+    .row,.cover-wrap{grid-template-columns:1fr}
+    .preview{position:relative;top:0;aspect-ratio:4/3}
+    .paste{flex-direction:column}
+    .step .hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">LV TEAM</div>
+    <div class="tag">Phóng sự cưới ấn tượng</div>
+    <div class="since">Since 2018</div>
+    <div class="rule"></div>
+    <h1>Tạo link album cho khách</h1>
+    <p class="sub">Dán link thư mục Google Drive đã up ảnh, điền tên cô dâu chú rể, chọn ảnh bìa và gửi link cho khách.</p>
+  </header>
+
+  <section class="card">
+    <div class="step"><span class="num">1</span><h2>Dán link thư mục Google Drive</h2></div>
+    <div class="paste">
+      <input type="url" id="link" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off">
+      <button class="btn" id="loadBtn">Kiểm tra</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="chips" id="chips"></div>
+    <div class="help hidden" id="help">
+      <b>Chưa mở được thư mục.</b> Kiểm tra lại 2 điều:<br>
+      1. Link phải là link <b>thư mục</b> (có chữ <i>/folders/</i>).<br>
+      2. Trên Drive: bấm chuột phải vào thư mục → <b>Chia sẻ</b> → mục "Quyền truy cập chung" chọn <b>Bất kỳ ai có đường liên kết</b> (Người xem) → Xong. Rồi bấm Kiểm tra lại.
+    </div>
+  </section>
+
+  <div id="after" class="hidden">
+    <section class="card">
+      <div class="step"><span class="num">2</span><h2>Thông tin album</h2></div>
+      <div class="row">
+        <div class="field"><label for="title">Tên hiển thị (cô dâu &amp; chú rể)</label><input type="text" id="title" placeholder="Diễm &amp; Đăng"></div>
+        <div class="field"><label for="date">Ngày cưới</label><input type="text" id="date" placeholder="08 · 02 · 2026" inputmode="numeric"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="step"><span class="num">3</span><h2>Chọn ảnh bìa</h2><span class="hint">Bấm vào ảnh để chọn</span></div>
+      <div class="cover-wrap">
+        <div class="preview"><img id="pvImg" alt="" referrerpolicy="no-referrer"><div class="in"><div class="b">LV TEAM · Wedding</div><div class="t" id="pvTitle"></div><div class="d" id="pvDate"></div></div></div>
+        <div>
+          <div class="picker-head" id="pickTabs"></div>
+          <div class="picker" id="picker"></div>
+          <button class="picker-more" id="pickMore">Xem thêm ảnh</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card result">
+      <div class="step"><span class="num">4</span><h2>Link gửi khách</h2></div>
+      <div class="linkbox"><input type="text" id="out" readonly></div>
+      <div class="actions">
+        <button class="btn" id="copyBtn">Sao chép link</button>
+        <button class="btn ghost" id="openBtn">Xem thử</button>
+      </div>
+      <p class="note">Link luôn hiển thị ảnh mới nhất trong thư mục Drive: up thêm ảnh hay thêm thư mục con thì album tự cập nhật, không cần tạo link mới. Chỉ tạo lại link khi muốn đổi tên, ngày hoặc ảnh bìa.</p>
+    </section>
+  </div>
+
+  <section class="card hist hidden" id="hist">
+    <h3>Album đã tạo trên máy này</h3>
+    <ul id="histList"></ul>
+  </section>
+
+  <footer>“Your feelings – Our story.”<small>Photography • Filmmaking • Fine Art Printing</small></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/drive.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const {thumb} = LVDrive;
+const GALLERY = new URL("../g/", location.href).href;
+let folder = null, data = null, cover = null, pickSec = 0, pickShown = 0;
+const PICK_BATCH = 60;
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2000); }
+function status(t, cls = "") { $("status").className = "status " + cls; $("status").innerHTML = t; }
+
+async function check() {
+  const id = LVDrive.parseFolderId($("link").value);
+  $("help").classList.add("hidden");
+  if (!id) { status("Link chưa đúng. Hãy dán link thư mục Google Drive (dạng drive.google.com/drive/folders/…).", "bad"); return; }
+  if (id === folder && data) return;
+  folder = id; data = null;
+  $("after").classList.add("hidden"); $("chips").innerHTML = "";
+  $("loadBtn").disabled = true;
+  status('<span class="spin"></span>Đang đọc thư mục…');
+  try {
+    data = await LVDrive.loadGallery(id, n => status(`<span class="spin"></span>Đang đọc thư mục… ${n} ảnh`));
+  } catch (e) {
+    folder = null;
+    $("loadBtn").disabled = false;
+    if (e.kind === "notfound") { status("Không mở được thư mục này.", "bad"); $("help").classList.remove("hidden"); }
+    else if (e.kind === "notfolder") status("Đây là link của một file. Hãy dán link của cả thư mục.", "bad");
+    else if (e.kind === "nokey") status("Trang chưa được cài đặt xong (thiếu API key). Báo quản lý giúp nhé.", "bad");
+    else status(e.message + ". Thử lại sau ít phút.", "bad");
+    return;
+  }
+  $("loadBtn").disabled = false;
+  const total = data.sections.reduce((n, s) => n + s.items.length, 0);
+  if (!total && !data.films.length) { status("Thư mục này chưa có ảnh JPG nào.", "bad"); return; }
+  status(`✓ Đã đọc thư mục <b>${esc(data.name)}</b>: ${total.toLocaleString("vi")} ảnh${data.films.length ? `, ${data.films.length} phim` : ""}.`, "ok");
+  $("chips").innerHTML = data.sections.map(s => `<span class="chip">${esc(s.name)} · ${s.items.length}</span>`).join("")
+    + (data.films.length ? `<span class="chip">Phim · ${data.films.length}</span>` : "");
+  const saved = history_().find(h => h.f === id);
+  $("title").value = saved ? saved.t : guessTitle(data.name);
+  $("date").value = saved ? saved.d : guessDate(data.name);
+  cover = saved && saved.c ? saved.c : (data.sections[0] && data.sections[0].items[0][0]);
+  buildPicker();
+  $("after").classList.remove("hidden");
+  update();
+}
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+// Tên thư mục thường có dạng "29.11 Hà-Kim" → lấy "Hà & Kim"
+function guessTitle(name) {
+  let t = name.replace(/\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?/g, "").replace(/\b(album|anh|ảnh|cuoi|cưới|wedding|lvteam|lv team)\b/gi, "").trim();
+  t = t.replace(/\s*[-–+&]\s*/g, " & ").replace(/\s+/g, " ").replace(/^&\s*|\s*&$/g, "").trim();
+  return t || name;
+}
+function guessDate(name) {
+  const m = name.match(/(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?/);
+  if (!m) return "";
+  const y = m[3] ? (m[3].length === 2 ? "20" + m[3] : m[3]) : new Date().getFullYear();
+  return `${m[1].padStart(2, "0")} · ${m[2].padStart(2, "0")} · ${y}`;
+}
+
+function buildPicker() {
+  $("pickTabs").innerHTML = "";
+  data.sections.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.textContent = s.name; b.className = i === pickSec ? "on" : "";
+    b.onclick = () => { pickSec = i; buildPicker(); };
+    $("pickTabs").appendChild(b);
+  });
+  if (pickSec >= data.sections.length) pickSec = 0;
+  $("pickTabs").classList.toggle("hidden", data.sections.length < 2);
+  $("picker").innerHTML = ""; pickShown = 0;
+  morePick();
+}
+function morePick() {
+  const s = data.sections[pickSec]; if (!s) return;
+  const end = Math.min(pickShown + PICK_BATCH, s.items.length);
+  for (let i = pickShown; i < end; i++) {
+    const [id, name] = s.items[i];
+    const b = document.createElement("button");
+    b.title = name; b.dataset.id = id;
+    if (id === cover) b.className = "on";
+    const img = new Image(); img.referrerPolicy = "no-referrer"; img.loading = "lazy"; img.src = thumb(id, 240); img.alt = "";
+    b.appendChild(img);
+    b.onclick = () => { cover = id; document.querySelectorAll(".picker .on").forEach(x => x.classList.remove("on")); b.classList.add("on"); update(); };
+    $("picker").appendChild(b);
+  }
+  pickShown = end;
+  $("pickMore").classList.toggle("hidden", pickShown >= s.items.length);
+  $("pickMore").textContent = `Xem thêm ảnh (${s.items.length - pickShown})`;
+}
+$("pickMore").onclick = morePick;
+
+function update() {
+  if (!data) return;
+  const t = $("title").value.trim() || data.name, d = $("date").value.trim();
+  $("pvTitle").textContent = t; $("pvDate").textContent = d;
+  if (cover && !$("pvImg").src.includes(cover)) $("pvImg").src = thumb(cover, 1200);
+  const p = {f: folder, t};
+  if (d) p.d = d;
+  if (cover) p.c = cover;
+  $("out").value = GALLERY + "#" + LVDrive.encode(p);
+}
+$("title").oninput = $("date").oninput = update;
+
+function history_() { try { return JSON.parse(localStorage.getItem("lv-albums") || "[]"); } catch (e) { return []; } }
+function remember() {
+  const t = $("title").value.trim() || data.name;
+  const list = history_().filter(h => h.f !== folder);
+  list.unshift({f: folder, t, d: $("date").value.trim(), c: cover, url: $("out").value, at: Date.now()});
+  try { localStorage.setItem("lv-albums", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+  showHistory();
+}
+function showHistory() {
+  const list = history_();
+  $("hist").classList.toggle("hidden", !list.length);
+  $("histList").innerHTML = "";
+  list.forEach(h => {
+    const li = document.createElement("li");
+    li.innerHTML = `<img alt="" referrerpolicy="no-referrer"><div class="info"><b></b><span></span></div><button>Sao chép</button><button>Sửa</button>`;
+    if (h.c) li.querySelector("img").src = thumb(h.c, 120);
+    li.querySelector("b").textContent = h.t;
+    li.querySelector("span").textContent = (h.d ? h.d + " · " : "") + "tạo " + new Date(h.at).toLocaleDateString("vi");
+    const [cp, ed] = li.querySelectorAll("button");
+    cp.onclick = () => copy(h.url);
+    ed.onclick = () => { $("link").value = "https://drive.google.com/drive/folders/" + h.f; folder = null; check(); scrollTo({top: 0, behavior: "smooth"}); };
+    $("histList").appendChild(li);
+  });
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast("Đã sao chép link, dán gửi khách nhé"); }
+  catch (e) { $("out").select(); document.execCommand("copy"); toast("Đã sao chép link"); }
+}
+$("copyBtn").onclick = () => { remember(); copy($("out").value); };
+$("openBtn").onclick = () => { remember(); open($("out").value, "_blank"); };
+$("loadBtn").onclick = check;
+$("link").addEventListener("paste", () => setTimeout(check, 0));
+$("link").addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+$("out").onclick = () => $("out").select();
+showHistory();
+</script>
+</body>
+</html>

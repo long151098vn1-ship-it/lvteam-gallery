@@ -1,0 +1,110 @@
+// Đọc thư mục Google Drive công khai bằng Drive API (API key), dùng chung cho trang tạo link và gallery.
+(function () {
+  const C = window.LV_CONFIG || {};
+  const IMG = /\.(jpe?g|png|webp)$/i, VID = /\.(mp4|mov|m4v|webm)$/i;
+  const FOLDER = "application/vnd.google-apps.folder";
+  const nat = (a, b) => a.localeCompare(b, "vi", {numeric: true, sensitivity: "base"});
+
+  class DriveError extends Error {
+    constructor(kind, msg) { super(msg); this.kind = kind; }
+  }
+
+  async function api(path, params) {
+    if (!C.key) throw new DriveError("nokey", "Chưa cài API key");
+    const qs = new URLSearchParams({...params, key: C.key, supportsAllDrives: "true"});
+    let r;
+    try { r = await fetch(`${C.api}/${path}?${qs}`); }
+    catch (e) { throw new DriveError("network", "Không kết nối được Google Drive"); }
+    if (r.ok) return r.json();
+    if (r.status === 404) throw new DriveError("notfound", "Không mở được thư mục. Kiểm tra link và quyền chia sẻ.");
+    throw new DriveError("api", `Google Drive báo lỗi ${r.status}`);
+  }
+
+  async function list(parent) {
+    const out = [];
+    let pageToken;
+    do {
+      const p = {
+        q: `'${parent}' in parents and trashed = false`,
+        fields: "nextPageToken,files(id,name,mimeType,imageMediaMetadata(width,height,rotation))",
+        pageSize: "1000", includeItemsFromAllDrives: "true",
+      };
+      if (pageToken) p.pageToken = pageToken;
+      const r = await api("files", p);
+      out.push(...r.files);
+      pageToken = r.nextPageToken;
+    } while (pageToken);
+    return out;
+  }
+
+  // Lấy toàn bộ file trong một thư mục (kể cả thư mục con bên trong).
+  async function walk(folder, onFile) {
+    const items = await list(folder);
+    const subs = [];
+    for (const f of items) {
+      if (f.mimeType === FOLDER) subs.push(f);
+      else onFile(f);
+    }
+    await Promise.all(subs.sort((a, b) => nat(a.name, b.name)).map(s => walk(s.id, onFile)));
+  }
+
+  // Trả về {name, sections:[{name, items:[[id, tên, rộng, cao]]}], films:[{id, name}]}
+  async function loadGallery(folderId, onProgress) {
+    const [meta, top] = await Promise.all([
+      api(`files/${folderId}`, {fields: "id,name,mimeType"}),
+      list(folderId),
+    ]);
+    if (meta.mimeType !== FOLDER) throw new DriveError("notfolder", "Link này là một file, không phải thư mục.");
+    let count = 0;
+    const films = [];
+    const sec = name => ({name, items: []});
+    const sections = [];
+    const add = (s) => f => {
+      if (IMG.test(f.name)) {
+        const m = f.imageMediaMetadata || {};
+        let w = m.width || 0, h = m.height || 0;
+        if (m.rotation === 1 || m.rotation === 3) [w, h] = [h, w];
+        s.items.push([f.id, f.name, w, h]);
+        if (++count % 200 === 0 && onProgress) onProgress(count);
+      } else if (VID.test(f.name) || (f.mimeType || "").startsWith("video/")) {
+        films.push({id: f.id, name: f.name.replace(/\.[^.]+$/, "").replace(/[|_]+/g, " ").trim(), path: s.name});
+      }
+    };
+    const root = sec("Ảnh");
+    top.filter(f => f.mimeType !== FOLDER).forEach(add(root));
+    const subs = top.filter(f => f.mimeType === FOLDER).sort((a, b) => nat(a.name, b.name));
+    await Promise.all(subs.map(async f => {
+      const s = sec(f.name);
+      sections.push(s);
+      await walk(f.id, add(s));
+    }));
+    sections.sort((a, b) => nat(a.name, b.name));
+    if (root.items.length) sections.unshift(root);
+    sections.forEach(s => s.items.sort((a, b) => nat(a[1], b[1])));
+    films.sort((a, b) => nat(a.path + a.name, b.path + b.name));
+    return {name: meta.name, sections: sections.filter(s => s.items.length), films};
+  }
+
+  function parseFolderId(text) {
+    text = (text || "").trim();
+    const m = text.match(/\/folders\/([\w-]{10,})/) || text.match(/[?&]id=([\w-]{10,})/) || text.match(/^([\w-]{20,})$/);
+    return m ? m[1] : null;
+  }
+
+  // Thông tin gallery được gói gọn trong phần # của link (không cần lưu ở đâu cả).
+  function encode(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let s = ""; bytes.forEach(b => s += String.fromCharCode(b));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decode(str) {
+    try {
+      const s = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0))));
+    } catch (e) { return null; }
+  }
+
+  const thumb = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}`;
+
+  window.LVDrive = {loadGallery, parseFolderId, encode, decode, thumb, DriveError};
+})();

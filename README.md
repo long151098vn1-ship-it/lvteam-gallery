@@ -1,5 +1,13 @@
 # LV TEAM Gallery
 
+## Cách dùng hằng ngày (cho nhân viên)
+Mở trang tạo link: https://long151098vn1-ship-it.github.io/lvteam-gallery/tao/
+Dán link thư mục Drive, kiểm tra tên/ngày, chọn ảnh bìa, rồi bấm Sao chép link để gửi khách.
+Trang khách (`g/`) đọc thẳng thư mục Drive mỗi lần mở, nên up thêm ảnh thì album tự cập nhật.
+Cần Google API key (chỉ bật Drive API, giới hạn cho trang github.io này) điền vào `assets/config.js`.
+
+## Cách cũ (tạo trang tĩnh bằng script)
+
 Trang gallery giao ảnh cho khách, ảnh lấy trực tiếp từ thư mục Google Drive công khai (không lưu ảnh trong repo).
 
 Tạo gallery mới:
