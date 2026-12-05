@@ -240,7 +240,7 @@ async function check() {
 const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 // Tên thư mục thường có dạng "29.11 Hà-Kim" → lấy "Hà & Kim"
 function guessTitle(name) {
-  let t = name.replace(/[|_]+/g, " ").replace(/\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?/g, "").replace(/\b(album|anh|ảnh|cuoi|cưới|wedding|lvteam|lv team)\b/gi, "").trim();
+  let t = name.replace(/[|_]+/g, " ").replace(/\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?/g, "").replace(/\b(album|wedding|lvteam|lv team)\b/gi, "").trim();
   t = t.replace(/\s+[-–+&]\s+|(?<=\S)[-–+&](?=\S)/g, " & ").replace(/\s+/g, " ").replace(/^&\s*|\s*&$/g, "").trim();
   return t || name;
 }
