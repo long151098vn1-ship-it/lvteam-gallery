@@ -159,7 +159,7 @@
     </section>
 
     <section class="card">
-      <div class="step"><span class="num">3</span><h2>Chọn ảnh bìa</h2><span class="hint">Bấm vào ảnh để chọn</span></div>
+      <div class="step"><span class="num">3</span><h2>Chọn ảnh bìa</h2><span class="hint">Đã tự chọn sẵn, bấm ảnh khác để đổi</span></div>
       <div class="cover-wrap">
         <div class="preview"><img id="pvImg" alt="" referrerpolicy="no-referrer"><div class="in"><div class="b">LV TEAM · Wedding</div><div class="t" id="pvTitle"></div><div class="d" id="pvDate"></div></div></div>
         <div>
@@ -190,8 +190,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=2"></script>
-<script src="../assets/drive.js?v=2"></script>
+<script src="../assets/config.js?v=3"></script>
+<script src="../assets/drive.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -231,8 +231,12 @@ async function check() {
   const saved = history_().find(h => h.f === id);
   $("title").value = saved ? saved.t : guessTitle(data.name);
   $("date").value = saved ? saved.d : guessDate(data.name);
-  cover = saved && saved.c ? saved.c : (data.sections[0] && data.sections[0].items[0][0]);
+  cover = saved && saved.c ? saved.c : null;
+  userPicked = !!cover;
+  sugg = null; pickSec = 0;
+  if (!cover) cover = data.sections[0] && data.sections[0].items[0][0];
   buildPicker();
+  suggestCovers(data);
   $("after").classList.remove("hidden");
   update();
 }
@@ -253,21 +257,62 @@ function guessDate(name) {
   return `${m[1].padStart(2, "0")} · ${m[2].padStart(2, "0")} · ${y}`;
 }
 
+// ---- Tự gợi ý ảnh bìa: chấm điểm ảnh ngang theo độ nét, độ sáng, tương phản và có người trong ảnh ----
+let sugg = null, userPicked = false;
+const pickLists = () => [{name: "✦ Gợi ý ảnh bìa", items: sugg || []}, ...data.sections];
+function scoreImg(img) {
+  const W = 96, H = Math.round(96 * img.naturalHeight / img.naturalWidth) || 64;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, n = W * H, L = new Float32Array(n);
+  let sum = 0, sat = 0, skin = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+    const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    L[j] = (0.299 * r + 0.587 * g + 0.114 * b) / 255; sum += L[j];
+    sat += mx ? (mx - mn) / mx : 0;
+    const cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b;
+    if (cb > 77 && cb < 127 && cr > 135 && cr < 170 && L[j] > 0.25) skin++;
+  }
+  const mean = sum / n; let v = 0, lap = 0;
+  for (let j = 0; j < n; j++) v += (L[j] - mean) ** 2;
+  for (let y = 1; y < H - 1; y++) for (let k = 1; k < W - 1; k++) { const j = y * W + k; lap += Math.abs(4 * L[j] - L[j - 1] - L[j + 1] - L[j - W] - L[j + W]); }
+  const sd = Math.sqrt(v / n), sharp = lap / ((W - 2) * (H - 2)), s = sat / n, sk = skin / n;
+  return sharp * 4 + Math.min(sd, .28) * 2 - Math.abs(mean - .47) * 1.6 - Math.max(0, s - .55) * 1.5
+    + (sk > .03 && sk < .35 ? .25 : 0);
+}
+async function suggestCovers(d0) {
+  const all = d0.sections.flatMap(s => s.items).filter(it => !it[2] || it[2] > it[3] * 1.15);
+  const pool = all.length ? all : d0.sections.flatMap(s => s.items);
+  const N = Math.min(48, pool.length), from = Math.floor(pool.length * .08);
+  const cand = [...new Set(Array.from({length: N}, (_, i) => pool[Math.min(pool.length - 1, from + Math.floor(i * (pool.length - from) / N))]))];
+  const scored = [];
+  await Promise.all(cand.map(it => new Promise(res => {
+    const im = new Image(); im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer";
+    im.onload = () => { try { scored.push([scoreImg(im), it]); } catch (e) {} res(); };
+    im.onerror = res; im.src = thumb(it[0], 200);
+  })));
+  if (data !== d0) return;
+  scored.sort((a, b) => b[0] - a[0]);
+  sugg = scored.slice(0, 18).map(x => x[1]);
+  if (!userPicked && sugg.length) { cover = sugg[0][0]; update(); }
+  if (pickSec === 0) buildPicker();
+}
+
 function buildPicker() {
   $("pickTabs").innerHTML = "";
-  data.sections.forEach((s, i) => {
+  pickLists().forEach((s, i) => {
     const b = document.createElement("button");
     b.textContent = s.name; b.className = i === pickSec ? "on" : "";
     b.onclick = () => { pickSec = i; buildPicker(); };
     $("pickTabs").appendChild(b);
   });
-  if (pickSec >= data.sections.length) pickSec = 0;
-  $("pickTabs").classList.toggle("hidden", data.sections.length < 2);
+  if (pickSec > data.sections.length) pickSec = 0;
   $("picker").innerHTML = ""; pickShown = 0;
   morePick();
 }
 function morePick() {
-  const s = data.sections[pickSec]; if (!s) return;
+  const s = pickLists()[pickSec]; if (!s) return;
+  if (pickSec === 0 && !sugg) { $("picker").innerHTML = '<p style="grid-column:1/-1;font-size:13px;color:var(--muted);padding:20px 0"><span class="spin"></span>Đang tìm ảnh đẹp để làm bìa…</p>'; $("pickMore").classList.add("hidden"); return; }
   const end = Math.min(pickShown + PICK_BATCH, s.items.length);
   for (let i = pickShown; i < end; i++) {
     const [id, name] = s.items[i];
@@ -276,7 +321,7 @@ function morePick() {
     if (id === cover) b.className = "on";
     const img = new Image(); img.referrerPolicy = "no-referrer"; img.loading = "lazy"; img.src = thumb(id, 240); img.alt = "";
     b.appendChild(img);
-    b.onclick = () => { cover = id; document.querySelectorAll(".picker .on").forEach(x => x.classList.remove("on")); b.classList.add("on"); update(); };
+    b.onclick = () => { cover = id; userPicked = true; document.querySelectorAll(".picker .on").forEach(x => x.classList.remove("on")); b.classList.add("on"); update(); };
     $("picker").appendChild(b);
   }
   pickShown = end;
