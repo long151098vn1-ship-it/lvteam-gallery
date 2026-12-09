@@ -70,7 +70,7 @@
   /* Ảnh bìa */
   .cover-wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:18px;align-items:start}
   .preview{position:sticky;top:16px;aspect-ratio:4/5;overflow:hidden;background:#222;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:2px}
-  .preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72) saturate(.92)}
+  .preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72) saturate(.92);transition:opacity .6s}
   .preview::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(8,12,10,.35) 0%,rgba(8,12,10,.5) 60%,rgba(8,12,10,.72) 100%),linear-gradient(180deg,rgba(0,0,0,.15),rgba(10,14,11,.55))}
   .preview .in{position:relative;z-index:1;padding:0 14px}
   .preview .b{font-size:8px;letter-spacing:.45em;text-transform:uppercase}
@@ -85,7 +85,7 @@
   .picker button:hover img{transform:scale(1.05);opacity:1}
   .picker button.on img{opacity:1}
   .picker button.on{outline:2px solid #fff;outline-offset:-2px}
-  .picker button.on::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:#fff;color:#141714;font-size:12px;display:grid;place-items:center}
+  .picker button.on::after{content:attr(data-n);position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:#fff;color:#141714;font-size:12px;display:grid;place-items:center}
   .picker-more{display:block;margin:10px auto 0;font-size:12px;color:var(--accent);padding:6px}
 
   /* Kết quả */
@@ -159,7 +159,7 @@
     </section>
 
     <section class="card">
-      <div class="step"><span class="num">3</span><h2>Chọn ảnh bìa</h2><span class="hint">Đã tự chọn sẵn, bấm ảnh khác để đổi</span></div>
+      <div class="step"><span class="num">3</span><h2>Chọn ảnh bìa</h2><span class="hint">Đã tự chọn sẵn 5 ảnh, bìa tự chuyển ảnh mỗi 5 giây.<br>Bấm ảnh để thêm hoặc bỏ (tối đa 8 ảnh)</span></div>
       <div class="cover-wrap">
         <div class="preview"><img id="pvImg" alt="" referrerpolicy="no-referrer"><div class="in"><div class="b">LV TEAM · Wedding</div><div class="t" id="pvTitle"></div><div class="d" id="pvDate"></div></div></div>
         <div>
@@ -196,7 +196,8 @@
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
 const GALLERY = new URL("../g/", location.href).href;
-let folder = null, data = null, cover = null, pickSec = 0, pickShown = 0;
+let folder = null, data = null, covers = [], pickSec = 0, pickShown = 0;
+const MAX_COVERS = 8, AUTO_COVERS = 5;
 const PICK_BATCH = 60;
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2000); }
@@ -231,10 +232,10 @@ async function check() {
   const saved = history_().find(h => h.f === id);
   $("title").value = saved ? saved.t : guessTitle(data.name);
   $("date").value = saved ? saved.d : guessDate(data.name);
-  cover = saved && saved.c ? saved.c : null;
-  userPicked = !!cover;
+  covers = saved ? (saved.cs && saved.cs.length ? saved.cs.slice() : saved.c ? [saved.c] : []) : [];
+  userPicked = covers.length > 1;
   sugg = null; pickSec = 0;
-  if (!cover) cover = data.sections[0] && data.sections[0].items[0][0];
+  if (!covers.length && data.sections[0]) covers = [data.sections[0].items[0][0]];
   buildPicker();
   suggestCovers(data);
   $("after").classList.remove("hidden");
@@ -336,7 +337,7 @@ async function suggestCovers(d0) {
   }
   imgs.sort((a, b) => b[0] - a[0]);
   sugg = imgs.slice(0, 18).map(x => x[1]);
-  if (!userPicked && sugg.length) { cover = sugg[0][0]; update(); }
+  if (!userPicked && sugg.length) { covers = sugg.slice(0, AUTO_COVERS).map(x => x[0]); update(); }
   if (pickSec === 0) buildPicker();
 }
 
@@ -360,10 +361,15 @@ function morePick() {
     const [id, name] = s.items[i];
     const b = document.createElement("button");
     b.title = name; b.dataset.id = id;
-    if (id === cover) b.className = "on";
+    if (covers.includes(id)) { b.className = "on"; b.dataset.n = covers.indexOf(id) + 1; }
     const img = new Image(); img.referrerPolicy = "no-referrer"; img.loading = "lazy"; img.src = thumb(id, 240); img.alt = "";
     b.appendChild(img);
-    b.onclick = () => { cover = id; userPicked = true; document.querySelectorAll(".picker .on").forEach(x => x.classList.remove("on")); b.classList.add("on"); update(); };
+    b.onclick = () => {
+      userPicked = true;
+      if (covers.includes(id)) { if (covers.length === 1) return toast("Cần ít nhất 1 ảnh bìa"); covers = covers.filter(x => x !== id); }
+      else { if (covers.length >= MAX_COVERS) return toast(`Tối đa ${MAX_COVERS} ảnh bìa`); covers.push(id); pv = covers.length - 1; }
+      markPicked(); update();
+    };
     $("picker").appendChild(b);
   }
   pickShown = end;
@@ -371,15 +377,30 @@ function morePick() {
   $("pickMore").textContent = `Xem thêm ảnh (${s.items.length - pickShown})`;
 }
 $("pickMore").onclick = morePick;
+function markPicked() {
+  document.querySelectorAll(".picker button").forEach(x => {
+    const n = covers.indexOf(x.dataset.id);
+    x.classList.toggle("on", n >= 0);
+    if (n >= 0) x.dataset.n = n + 1; else delete x.dataset.n;
+  });
+}
+// Khung xem trước tự chuyển giữa các ảnh bìa đã chọn
+let pv = 0;
+setInterval(() => { if (covers.length > 1) { pv = (pv + 1) % covers.length; showPv(); } }, 2500);
+function showPv() {
+  const id = covers[pv % covers.length];
+  if (id && !$("pvImg").src.includes(id)) $("pvImg").src = thumb(id, 1200);
+}
 
 function update() {
   if (!data) return;
   const t = $("title").value.trim() || data.name, d = $("date").value.trim();
   $("pvTitle").textContent = t; $("pvDate").textContent = d;
-  if (cover && !$("pvImg").src.includes(cover)) $("pvImg").src = thumb(cover, 1200);
+  showPv();
   const p = {f: folder, t};
   if (d) p.d = d;
-  if (cover) p.c = cover;
+  if (covers.length) p.c = covers[0];
+  if (covers.length > 1) p.cs = covers.slice();
   cur_p = p;
   if (SHORTAPI) {
     const h = history_().find(x => x.f === folder && x.url && !x.url.includes("#"));
@@ -405,7 +426,7 @@ function history_() { try { return JSON.parse(localStorage.getItem("lv-albums") 
 function remember() {
   const t = $("title").value.trim() || data.name;
   const list = history_().filter(h => h.f !== folder);
-  list.unshift({f: folder, t, d: $("date").value.trim(), c: cover, url: $("out").value, at: Date.now()});
+  list.unshift({f: folder, t, d: $("date").value.trim(), c: covers[0], cs: covers.slice(), url: $("out").value, at: Date.now()});
   try { localStorage.setItem("lv-albums", JSON.stringify(list.slice(0, 50))); } catch (e) {}
   showHistory();
 }

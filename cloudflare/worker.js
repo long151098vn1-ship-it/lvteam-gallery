@@ -2,7 +2,7 @@
 // - /<ten-album>  -> trang album, tiêu đề "ALBUM | Tên" + ảnh bìa khi gửi qua Zalo/Messenger
 // - POST /api/album -> lưu album, trả về link ngắn
 // - Các đường dẫn khác (/tao/, /assets/...) lấy nguyên từ GitHub Pages
-// Cần binding KV tên ALBUMS. Bản ghi: "a:<slug>" -> {f,t,d,c,at}; "f:<folderId>" -> slug.
+// Cần binding KV tên ALBUMS. Bản ghi: "a:<slug>" -> {f,t,d,c,cs,at}; "f:<folderId>" -> slug.
 const ORIGIN = "https://long151098vn1-ship-it.github.io/lvteam-gallery";
 const RESERVED = new Set(["tao", "g", "assets", "api", "index", "cloudflare", "functions"]);
 
@@ -18,6 +18,9 @@ async function createAlbum(request, env) {
   const f = String(b.f || "");
   if (!ID.test(f)) return json({error: "bad folder"}, 400);
   const rec = {f, t: String(b.t || "").slice(0, 80), d: String(b.d || "").slice(0, 40), c: ID.test(b.c || "") ? b.c : "", at: Date.now()};
+  // Danh sách ảnh bìa (tự chuyển trên trang khách)
+  const cs = Array.isArray(b.cs) ? [...new Set(b.cs.filter(x => typeof x === "string" && ID.test(x)))].slice(0, 8) : [];
+  if (cs.length > 1) rec.cs = cs;
   // Cùng thư mục Drive thì giữ link cũ, chỉ cập nhật tên/ngày/ảnh bìa
   let slug = await env.ALBUMS.get("f:" + f);
   if (!slug) {

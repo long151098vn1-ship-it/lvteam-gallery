@@ -16,6 +16,11 @@ Cùng một thư mục Drive thì luôn giữ đúng một link. Tạo lại ch�
   - Nền xanh thương hiệu, bìa phủ tối với tên cô dâu chú rể to ở giữa.
   - Lưới ảnh 4 cột tràn viền.
   - Thả tim, mục Yêu thích (lưu trên máy khách), tick chọn ảnh để tải gốc, tải hết ảnh yêu thích.
+- **Cập nhật 09/12/2026**:
+  - Nút **Tải tất cả** (trên bìa và thanh trên cùng). Chrome/Edge máy tính: gom thành 1 file ZIP. Điện thoại, Safari: tải từng ảnh (iPhone lưu theo đợt 10 ảnh). Có thêm link tải qua Google Drive.
+  - Lưới ảnh xếp từng ảnh vào cột thấp nhất, ảnh đã hiện không bị dời chỗ khi cuộn tải thêm, đọc từ trái sang phải đúng thứ tự.
+  - Xem ảnh lớn hiện tên file ở góc trên bên trái.
+  - Ảnh bìa: trang tạo link chọn sẵn 5 ảnh (tối đa 8), lưu vào trường `cs`. Trang khách mở ngẫu nhiên 1 ảnh và tự chuyển sau 5 giây. Album tạo trước ngày này chỉ có 1 ảnh bìa, muốn tự chuyển thì tạo lại link (giữ nguyên link cũ).
 - **Thứ tự ảnh**: theo giờ chụp (EXIF) nếu file còn giữ, không thì theo tên file. Muốn xếp theo giờ chụp, lúc xuất ảnh để Metadata là "All Metadata".
 - **Link ngắn**: Cloudflare Worker `album` (mã nguồn ở `cloudflare/worker.js`, dán vào trình sửa của Worker).
   - Lấy trang từ GitHub Pages, gắn tiêu đề `ALBUM | Tên` kèm ảnh bìa khi gửi qua Zalo/Messenger.

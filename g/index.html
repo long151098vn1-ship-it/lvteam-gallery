@@ -25,7 +25,8 @@
 
   /* ---------- Cover ---------- */
   .hero{position:relative;height:100svh;min-height:520px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff}
-  .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);animation:zoom 14s ease-out forwards;filter:brightness(.72) saturate(.92)}
+  .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);filter:brightness(.72) saturate(.92);opacity:0;transition:opacity 1.6s ease}
+  .hero img.on{opacity:1;animation:zoom 7s ease-out forwards}
   .hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(8,12,10,.35) 0%,rgba(8,12,10,.5) 60%,rgba(8,12,10,.72) 100%),linear-gradient(180deg,rgba(0,0,0,.15),rgba(10,14,11,.55))}
   @keyframes zoom{to{transform:scale(1)}}
   .hero-inner{position:relative;z-index:1;text-align:center;padding:0 20px;animation:rise 1.4s .2s ease both}
@@ -33,8 +34,10 @@
   .brand{font-size:11px;letter-spacing:.5em;text-transform:uppercase;opacity:.9}
   .hero h1{font-family:var(--serif);font-weight:300;font-size:clamp(64px,13vw,168px);line-height:1;margin:22px 0 18px;letter-spacing:.01em;text-shadow:0 2px 30px rgba(0,0,0,.35)}
   .hero .date{font-family:var(--serif);font-style:italic;font-size:clamp(20px,2.6vw,28px);opacity:.95}
-  .cta{display:inline-flex;align-items:center;gap:10px;margin-top:34px;padding:14px 34px;border:1px solid rgba(255,255,255,.75);font-size:11px;letter-spacing:.32em;text-transform:uppercase;transition:.35s}
+  .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+  .cta{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border:1px solid rgba(255,255,255,.75);font-size:11px;letter-spacing:.32em;text-transform:uppercase;transition:.35s}
   .cta:hover{background:#fff;color:#161c18}
+  .cta svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}
   .scroll-hint{position:absolute;bottom:22px;left:50%;z-index:1;width:1px;height:42px;background:rgba(255,255,255,.6);overflow:hidden}
   .scroll-hint::after{content:"";position:absolute;left:0;top:-42px;width:1px;height:42px;background:#fff;animation:drip 2.2s infinite}
   @keyframes drip{to{top:42px}}
@@ -75,9 +78,9 @@
   .btn:hover{background:#fff}
   .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
   .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.3)}
-  .grid{columns:4;column-gap:5px}
-  @media (max-width:1100px){.grid{columns:3}}
-  .ph{position:relative;display:block;margin:0 0 5px;break-inside:avoid;overflow:hidden;background:var(--bg2);cursor:zoom-in}
+  .grid{display:flex;align-items:flex-start;gap:5px}
+  .col{flex:1 1 0;min-width:0}
+  .ph{position:relative;display:block;margin:0 0 5px;overflow:hidden;background:var(--bg2);cursor:zoom-in}
   .ph img{display:block;width:100%;height:auto;min-height:120px;opacity:0;transform:scale(1.015);transition:opacity .7s ease,transform 1.2s ease}
   .ph img.ok{opacity:1;transform:none;min-height:0}
   .ph.r img{position:absolute;inset:0;height:100%;object-fit:cover;min-height:0}
@@ -136,6 +139,8 @@
   .lb.open{display:flex;animation:fade .3s ease}
   @keyframes fade{from{opacity:0}}
   .lb-top{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 18px;padding-top:max(10px,env(safe-area-inset-top));font-size:12px;letter-spacing:.15em}
+  .lb-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .lb-name{font-size:12px;letter-spacing:.04em;color:rgba(238,234,226,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw;user-select:all}
   .lb-top .icon-btn:hover{background:rgba(255,255,255,.1)}
   #lbHeart.on svg{fill:var(--heart);stroke:var(--heart)}
   .lb-stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y}
@@ -159,6 +164,7 @@
   .bar-prog{height:2px;background:rgba(255,255,255,.1);margin:20px 0 6px;overflow:hidden}
   .bar-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
   .box .btn{width:100%;margin-top:18px}
+  .box .btn+.link{margin-top:14px}
   .box .link{display:block;margin:12px auto 0;font-size:12px;color:var(--muted);padding:6px}
 
   .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 22px;font-size:12px;letter-spacing:.04em;opacity:0;transition:.35s;z-index:80;pointer-events:none;border-radius:99px;white-space:nowrap}
@@ -177,7 +183,7 @@
   .loader.err p{text-transform:none;letter-spacing:.02em;font-size:14px;color:#f3f1ec}
 
   @media (max-width:700px){
-    .grid{columns:2;column-gap:3px}.ph{margin-bottom:3px}
+    .grid{gap:3px}.ph{margin-bottom:3px}
     .bar-title .logo{display:none}
     .bar-title .name{font-size:20px}
     .pill .t{display:none}.pill{padding:0 11px}
@@ -198,12 +204,15 @@
 </svg>
 
 <header class="hero" id="top">
-  <img id="coverImg" alt="" referrerpolicy="no-referrer">
+  <div id="covers"></div>
   <div class="hero-inner">
     <div class="brand">LV TEAM · Wedding</div>
     <h1 id="heroTitle"></h1>
     <div class="date" id="heroDate"></div>
-    <a class="cta" href="#gallery">Xem ảnh</a>
+    <div class="ctas">
+      <a class="cta" href="#gallery">Xem ảnh</a>
+      <button class="cta" id="heroAll" hidden><svg><use href="#i-dl"/></svg>Tải tất cả ảnh</button>
+    </div>
   </div>
   <div class="scroll-hint"></div>
 </header>
@@ -212,6 +221,7 @@
   <div class="bar-top">
     <div class="bar-title"><span class="logo">LV TEAM</span><span class="name" id="barName"></span></div>
     <div class="actions">
+      <button class="pill" id="allDl" title="Tải tất cả ảnh" hidden><svg viewBox="0 0 24 24"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg><span class="t">Tải tất cả</span></button>
       <button class="pill" id="selBtn" title="Chọn ảnh để tải"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span class="t">Chọn ảnh</span></button>
       <button class="icon-btn" id="shareBtn" title="Chia sẻ"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v13"/><path d="m7 8 5-5 5 5"/></svg></button>
     </div>
@@ -246,7 +256,7 @@
 
 <div class="lb" id="lb" aria-hidden="true">
   <div class="lb-top">
-    <span id="lbCount"></span>
+    <div class="lb-info"><span id="lbCount"></span><span class="lb-name" id="lbName"></span></div>
     <div class="actions">
       <button class="icon-btn" id="lbHeart" title="Thả tim"><svg><use href="#i-heart"/></svg></button>
       <button class="icon-btn" id="lbDl" title="Tải ảnh này"><svg><use href="#i-dl"/></svg></button>
@@ -268,6 +278,7 @@
     <p id="mText"></p>
     <div class="bar-prog"><i id="mProg"></i></div>
     <button class="btn" id="mBtn" hidden></button>
+    <a class="link" id="mAlt" target="_blank" rel="noopener" hidden>Hoặc tải qua Google Drive</a>
     <button class="link" id="mClose">Đóng</button>
   </div>
 </div>
@@ -349,7 +360,7 @@ function modal(title, text, pct) {
   $("mTitle").textContent = title; $("mText").textContent = text;
   $("mProg").style.width = (pct || 0) + "%";
 }
-function closeModal() { dlJob++; $("modal").classList.remove("open"); $("mBtn").hidden = true; }
+function closeModal() { dlJob++; if (zipAbort) zipAbort.abort(); $("modal").classList.remove("open"); $("mBtn").hidden = $("mAlt").hidden = true; }
 $("mClose").onclick = closeModal;
 
 async function downloadMany(items) {
@@ -401,6 +412,88 @@ async function downloadMany(items) {
   if (selecting) setSelecting(false);
 }
 
+/* ---------- Tải tất cả ảnh ---------- */
+let zipAbort = null;
+const isMobile = isIOS || /Android|Mobi/i.test(navigator.userAgent);
+const allItems = () => {
+  const multi = D.sections.length > 1;
+  // Nhiều thư mục con thì gắn tên thư mục vào trước tên file để không bị trùng tên
+  return D.sections.flatMap(s => s.items.map(it => [it[0], multi ? `${s.name}/${it[1]}` : it[1]]));
+};
+function downloadAll() {
+  const items = allItems(), total = items.length;
+  const zip = !isMobile && "showSaveFilePicker" in window;
+  modal(`Tải tất cả ${total} ảnh`,
+    zip ? "Ảnh chất lượng gốc sẽ được gom thành 1 file ZIP. Chọn nơi lưu file rồi để trang mở cho tới khi tải xong."
+    : isIOS ? `Ảnh chất lượng gốc sẽ được lưu vào ứng dụng Ảnh, mỗi đợt ${CHUNK} ảnh. Mỗi đợt bạn bấm “Lưu” một lần.`
+    : "Ảnh chất lượng gốc sẽ được tải về thư mục Tải về (Downloads). Nếu trình duyệt hỏi “cho phép tải nhiều file”, bấm Cho phép.", 0);
+  $("mBtn").hidden = false; $("mBtn").textContent = "Bắt đầu tải";
+  $("mAlt").hidden = isMobile; $("mAlt").href = `https://drive.google.com/drive/folders/${P.f}`;
+  $("mBtn").onclick = () => { $("mBtn").hidden = $("mAlt").hidden = true; zip ? downloadZip(items) : downloadMany(items); };
+}
+async function downloadZip(items) {
+  const title = (P.t || D.name || "album").replace(/[\\/:*?"<>|]+/g, " ").trim();
+  let handle;
+  try { handle = await showSaveFilePicker({suggestedName: `${title} - LV TEAM.zip`, types: [{description: "File ZIP", accept: {"application/zip": [".zip"]}}]}); }
+  catch (e) { if (e.name === "AbortError") return closeModal(); return downloadMany(items); }
+  const job = ++dlJob, total = items.length, ac = zipAbort = new AbortController();
+  let done = 0, failed = 0;
+  modal("Đang tải ảnh gốc", `0 / ${total} ảnh · đang gom vào file ZIP`, 0);
+  // Tải trước 4 ảnh cùng lúc nhưng ghi vào ZIP đúng thứ tự
+  async function* files() {
+    const q = [];
+    let k = 0;
+    const get = ([id, name]) => fetch(full(id), {referrerPolicy: "no-referrer", signal: ac.signal})
+      .then(r => r.ok ? r.blob() : null, () => null).then(b => ({name, b}));
+    while (k < items.length && q.length < 4) q.push(get(items[k++]));
+    while (q.length) {
+      const {name, b} = await q.shift();
+      if (k < items.length) q.push(get(items[k++]));
+      done++;
+      if (!b) failed++;
+      if (job === dlJob) modal("Đang tải ảnh gốc", `${done} / ${total} ảnh · đang gom vào file ZIP`, done / total * 100);
+      if (b) yield {name, input: b, lastModified: new Date()};
+    }
+  }
+  try {
+    const {downloadZip: dz} = await import("https://cdn.jsdelivr.net/npm/client-zip@2.5.0/index.js");
+    const out = await handle.createWritable();
+    await dz(files()).body.pipeTo(out, {signal: ac.signal});
+  } catch (e) {
+    if (job === dlJob) { modal("Chưa tải xong", "Kết nối bị gián đoạn. Bấm “Tải tất cả” để thử lại, hoặc tải qua Google Drive.", 0); $("mAlt").hidden = false; }
+    return;
+  } finally { if (zipAbort === ac) zipAbort = null; }
+  if (job !== dlJob) return;
+  modal("Xong rồi!", `Đã lưu ${total - failed} ảnh vào file ZIP.` + (failed ? ` ${failed} ảnh chưa tải được, bạn thử tải lẻ hoặc qua Google Drive nhé.` : ""), 100);
+  if (failed) $("mAlt").hidden = false;
+  else setTimeout(() => { if (job === dlJob) closeModal(); }, 3500);
+}
+$("allDl").onclick = $("heroAll").onclick = downloadAll;
+
+/* ---------- Ảnh bìa: đổi ảnh mỗi lần mở và tự chuyển sau 5 giây ---------- */
+function startCovers(list, reveal) {
+  const box = $("covers");
+  if (!list.length) return reveal();
+  let i = Math.floor(Math.random() * list.length);
+  const mk = id => { const im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = thumb(id, 2400); box.appendChild(im); return im; };
+  const imgs = list.map(() => null);
+  imgs[i] = mk(list[i]);
+  const first = imgs[i];
+  const show = () => { first.classList.add("on"); reveal(); };
+  first.complete ? show() : (first.onload = first.onerror = show);
+  setTimeout(reveal, 4000);
+  if (list.length < 2) return;
+  let next = (i + 1) % list.length;
+  imgs[next] = mk(list[next]);
+  setInterval(() => {
+    if (document.hidden || !imgs[next].complete || !imgs[next].naturalWidth) return;
+    imgs[i].classList.remove("on");
+    imgs[next].classList.remove("on"); void imgs[next].offsetWidth; imgs[next].classList.add("on");
+    i = next; next = (i + 1) % list.length;
+    if (!imgs[next]) imgs[next] = mk(list[next]);
+  }, 5000);
+}
+
 /* ---------- Mở album ---------- */
 function fail(msg) { $("loader").classList.add("err"); $("loadMsg").textContent = msg; }
 
@@ -422,11 +515,12 @@ function render() {
   document.title = `${title} · LV TEAM`;
   D.sections.forEach(s => s.items.forEach(it => byId.set(it[0], it)));
   [...favs].forEach(id => { if (!byId.has(id)) favs.delete(id); });
-  const cover = P.c || (D.sections[0] ? D.sections[0].items[0][0] : null);
-  const cimg = $("coverImg");
   const reveal = () => $("loader").classList.add("hide");
-  if (cover) { cimg.onload = cimg.onerror = reveal; cimg.src = thumb(cover, 2400); setTimeout(reveal, 4000); }
-  else reveal();
+  const ID = /^[\w-]{10,80}$/;
+  let covers = (Array.isArray(P.cs) ? P.cs : []).filter(x => ID.test(x));
+  if (!covers.length) covers = [P.c || (D.sections[0] ? D.sections[0].items[0][0] : null)].filter(Boolean);
+  startCovers(covers, reveal);
+  $("allDl").hidden = $("heroAll").hidden = !D.sections.length;
   $("heroTitle").textContent = title;
   $("heroDate").textContent = P.d || "";
   $("barName").textContent = title;
@@ -453,7 +547,7 @@ function select(key) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.k === cur.key));
   history.replaceState(null, "", SHORT ? (cur === tabs[0] ? location.pathname : "#" + cur.key) : "#" + code + (cur === tabs[0] ? "" : "~" + cur.key));
   $("secTitle").textContent = cur.name;
-  $("grid").innerHTML = ""; $("films").innerHTML = ""; shown = 0;
+  $("films").innerHTML = ""; shown = 0; resetGrid();
   $("secHint").hidden = $("secDl").hidden = true;
   $("selBtn").hidden = !!cur.films;
   if (cur.films) {
@@ -486,35 +580,55 @@ function select(key) {
 }
 $("secDl").onclick = () => downloadMany(cur.items.slice());
 
+/* Lưới ảnh: mỗi ảnh mới được đặt vào cột đang thấp nhất, nên ảnh đã hiện không bao giờ bị dời chỗ
+   khi tải thêm, và thứ tự đọc từ trái sang phải, trên xuống dưới luôn đúng giờ chụp. */
+let cols = [], colH = [];
+const colCount = () => innerWidth <= 700 ? 2 : innerWidth <= 1100 ? 3 : 4;
+function resetGrid() {
+  const g = $("grid"); g.innerHTML = "";
+  cols = Array.from({length: colCount()}, () => { const c = document.createElement("div"); c.className = "col"; g.appendChild(c); return c; });
+  colH = cols.map(() => 0);
+}
+function place(from, to) {
+  for (let i = from; i < to; i++) {
+    const it = cur.items[i];
+    const k = colH.indexOf(Math.min(...colH));
+    cols[k].appendChild(tile(i));
+    colH[k] += it[2] && it[3] ? it[3] / it[2] : 1;
+  }
+}
+addEventListener("resize", () => {
+  if (!cur || !cur.items || cols.length === colCount()) return;
+  const y = scrollY; resetGrid(); place(0, shown); scrollTo(0, y);
+});
 function more() {
   if (!cur || !cur.items || shown >= cur.items.length) return;
-  const frag = document.createDocumentFragment();
   const end = Math.min(shown + BATCH, cur.items.length);
-  for (let i = shown; i < end; i++) {
-    const [id, name, w, h] = cur.items[i];
-    const a = document.createElement("a");
-    a.className = "ph"; a.href = thumb(id, 2400); a.dataset.id = id;
-    if (picked.has(id)) a.classList.add("sel");
-    if (w && h) { a.classList.add("r"); a.style.aspectRatio = `${w} / ${h}`; }
-    const img = new Image();
-    img.referrerPolicy = "no-referrer"; img.loading = "lazy"; img.decoding = "async"; img.alt = name;
-    img.src = thumb(id, 800);
-    img.onload = () => img.classList.add("ok");
-    a.appendChild(img);
-    a.insertAdjacentHTML("beforeend", `<span class="tick"><svg><use href="#i-check"/></svg></span><button class="heart${favs.has(id) ? " on" : ""}" title="Thả tim">${HEART}</button><button class="phdl" title="Tải ảnh gốc"><svg><use href="#i-dl"/></svg></button><span class="fname"></span>`);
-    a.querySelector(".fname").textContent = name;
-    a.querySelector(".phdl").onclick = e => { e.preventDefault(); e.stopPropagation(); downloadMany([cur.items[i]]); };
-    a.querySelector(".heart").onclick = e => { e.preventDefault(); e.stopPropagation(); toggleFav(id); };
-    a.onclick = e => {
-      e.preventDefault();
-      if (selecting) { picked.has(id) ? picked.delete(id) : picked.add(id); a.classList.toggle("sel", picked.has(id)); updateDock(); }
-      else openLb(i);
-    };
-    frag.appendChild(a);
-  }
-  $("grid").appendChild(frag);
+  place(shown, end);
   shown = end;
   $("more").textContent = shown < cur.items.length ? `Đang tải thêm… ${shown}/${cur.items.length}` : "";
+}
+function tile(i) {
+  const [id, name, w, h] = cur.items[i];
+  const a = document.createElement("a");
+  a.className = "ph"; a.href = thumb(id, 2400); a.dataset.id = id;
+  if (picked.has(id)) a.classList.add("sel");
+  if (w && h) { a.classList.add("r"); a.style.aspectRatio = `${w} / ${h}`; }
+  const img = new Image();
+  img.referrerPolicy = "no-referrer"; img.loading = "lazy"; img.decoding = "async"; img.alt = name;
+  img.src = thumb(id, 800);
+  img.onload = () => img.classList.add("ok");
+  a.appendChild(img);
+  a.insertAdjacentHTML("beforeend", `<span class="tick"><svg><use href="#i-check"/></svg></span><button class="heart${favs.has(id) ? " on" : ""}" title="Thả tim">${HEART}</button><button class="phdl" title="Tải ảnh gốc"><svg><use href="#i-dl"/></svg></button><span class="fname"></span>`);
+  a.querySelector(".fname").textContent = name;
+  a.querySelector(".phdl").onclick = e => { e.preventDefault(); e.stopPropagation(); downloadMany([cur.items[i]]); };
+  a.querySelector(".heart").onclick = e => { e.preventDefault(); e.stopPropagation(); toggleFav(id); };
+  a.onclick = e => {
+    e.preventDefault();
+    if (selecting) { picked.has(id) ? picked.delete(id) : picked.add(id); a.classList.toggle("sel", picked.has(id)); updateDock(); }
+    else openLb(i);
+  };
+  return a;
 }
 new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, {rootMargin: "1600px"}).observe($("sentinel"));
 
@@ -529,6 +643,7 @@ function showLb() {
   img.onload = () => img.classList.remove("loading");
   img.src = thumb(id, w);
   $("lbCount").textContent = `${li + 1} / ${items.length}`;
+  $("lbName").textContent = items[li][1];
   $("lbHeart").classList.toggle("on", favs.has(id));
   [li + 1, li - 1].forEach(j => { if (items[j]) Object.assign(new Image(), {referrerPolicy: "no-referrer"}).src = thumb(items[j][0], w); });
 }
