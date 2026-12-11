@@ -190,8 +190,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=5"></script>
-<script src="../assets/drive.js?v=5"></script>
+<script src="../assets/config.js?v=6"></script>
+<script src="../assets/drive.js?v=6"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -227,7 +227,7 @@ async function check() {
   const total = data.sections.reduce((n, s) => n + s.items.length, 0);
   if (!total && !data.films.length) { status("Thư mục này chưa có ảnh JPG nào.", "bad"); return; }
   status(`✓ Đã đọc thư mục <b>${esc(data.name)}</b>: ${total.toLocaleString("vi")} ảnh${data.films.length ? `, ${data.films.length} phim` : ""}.`, "ok");
-  $("chips").innerHTML = data.sections.map(s => `<span class="chip">${esc(s.name)} · ${s.items.length}</span>`).join("")
+  $("chips").innerHTML = data.sections.map(s => `<span class="chip">${esc(s.name)} · ${s.items.length}${s.groups.length > 1 ? ` (${s.groups.map(g => `${esc(g.name)}: ${g.items.length}`).join(", ")})` : ""}</span>`).join("")
     + (data.films.length ? `<span class="chip">Phim · ${data.films.length}</span>` : "");
   const saved = history_().find(h => h.f === id);
   $("title").value = saved ? saved.t : guessTitle(data.name);

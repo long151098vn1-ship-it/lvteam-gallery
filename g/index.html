@@ -66,6 +66,13 @@
   .tab.bump .n{animation:bump .5s ease}
   @keyframes bump{50%{transform:scale(1.6);color:var(--heart);opacity:1}}
 
+  .subs{display:flex;gap:8px;padding:10px clamp(16px,4vw,48px) 12px;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--line)}
+  .subs::-webkit-scrollbar{display:none}
+  .sub{flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 16px;border:1px solid rgba(255,255,255,.22);border-radius:99px;font-size:12px;letter-spacing:.06em;white-space:nowrap;transition:.25s}
+  .sub .n{font-size:11px;opacity:.6}
+  .sub:hover{background:rgba(255,255,255,.08)}
+  .sub.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:400}
+
   /* ---------- Gallery ---------- */
   main{padding:clamp(28px,5vw,56px) 0 110px;min-height:60vh}
   .sec-head,.films,.more{padding-left:16px;padding-right:16px}
@@ -227,6 +234,7 @@
     </div>
   </div>
   <div class="tabs" id="tabs"></div>
+  <div class="subs" id="subs" hidden></div>
 </nav>
 
 <main>
@@ -284,8 +292,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=5"></script>
-<script src="../assets/drive.js?v=5"></script>
+<script src="../assets/config.js?v=6"></script>
+<script src="../assets/drive.js?v=6"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -418,7 +426,8 @@ const isMobile = isIOS || /Android|Mobi/i.test(navigator.userAgent);
 const allItems = () => {
   const multi = D.sections.length > 1;
   // Nhiều thư mục con thì gắn tên thư mục vào trước tên file để không bị trùng tên
-  return D.sections.flatMap(s => s.items.map(it => [it[0], multi ? `${s.name}/${it[1]}` : it[1]]));
+  const groups = s => s.groups.length > 1 ? s.groups : [{items: s.items}];
+  return D.sections.flatMap(s => groups(s).flatMap(g => g.items.map(it => [it[0], [multi && s.name, g.name, it[1]].filter(Boolean).join("/")])));
 };
 function downloadAll() {
   const items = allItems(), total = items.length;
@@ -526,7 +535,7 @@ function render() {
   $("barName").textContent = title;
   $("allBtn").href = `https://drive.google.com/drive/folders/${P.f}`;
 
-  tabs = D.sections.map((s, i) => ({key: "s" + i, name: s.name, items: s.items}));
+  tabs = D.sections.map((s, i) => ({key: "s" + i, name: s.name, items: s.items, groups: s.groups.length > 1 ? s.groups : null}));
   if (D.sections.length) tabs.push({key: "fav", name: "Yêu thích", fav: true});
   if (D.films.length) tabs.push({key: "film", name: "Phim", films: D.films});
   tabs.forEach(t => {
@@ -540,12 +549,33 @@ function render() {
   select(tabKey);
 }
 
+// Hàng nút chọn máy (thư mục con) của ngày đang xem
+function renderSubs(tab, gi) {
+  const box = $("subs");
+  box.hidden = !tab.groups; box.innerHTML = "";
+  (tab.groups || []).forEach((g, i) => {
+    const b = document.createElement("button");
+    b.className = "sub" + (i === gi ? " on" : "");
+    b.innerHTML = `<span></span><span class="n">${g.items.length}</span>`;
+    b.querySelector("span").textContent = g.name;
+    b.onclick = () => { select(tab.key + "." + i); $("gallery").scrollIntoView({behavior: "smooth"}); };
+    box.appendChild(b);
+    if (i === gi) box.scrollLeft = b.offsetLeft - 16;
+  });
+}
+
 function select(key) {
-  cur = tabs.find(t => t.key === key) || tabs[0];
+  // "s0" = ngày, "s0.1" = máy thứ 2 của ngày đó. Ngày có nhiều máy thì luôn xem từng máy, không trộn chung.
+  const [tk, gk] = (key || "").split(".");
+  const tab = tabs.find(t => t.key === tk) || tabs[0];
+  const gi = tab.groups && tab.groups[gk] ? +gk : 0, grp = tab.groups && tab.groups[gi];
+  cur = grp ? {...tab, key: tab.key + (gi ? "." + gi : ""), items: grp.items} : tab;
+  const home = cur.key === tabs[0].key;
+  renderSubs(tab, gi);
   if (cur.fav) cur.items = D.sections.flatMap(s => s.items).filter(it => favs.has(it[0]));
   if (cur.films && selecting) setSelecting(false);
-  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.k === cur.key));
-  history.replaceState(null, "", SHORT ? (cur === tabs[0] ? location.pathname : "#" + cur.key) : "#" + code + (cur === tabs[0] ? "" : "~" + cur.key));
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.k === tab.key));
+  history.replaceState(null, "", SHORT ? (home ? location.pathname : "#" + cur.key) : "#" + code + (home ? "" : "~" + cur.key));
   $("secTitle").textContent = cur.name;
   $("films").innerHTML = ""; shown = 0; resetGrid();
   $("secHint").hidden = $("secDl").hidden = true;
@@ -565,7 +595,7 @@ function select(key) {
     return;
   }
   $("grid").hidden = false; $("films").hidden = true;
-  $("secCount").textContent = cur.items.length + " ảnh";
+  $("secCount").textContent = (grp ? grp.name + " · " : "") + cur.items.length + " ảnh";
   if (cur.fav) {
     $("secHint").hidden = false;
     if (cur.items.length) {

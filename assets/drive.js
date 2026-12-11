@@ -48,7 +48,8 @@
     await Promise.all(subs.sort((a, b) => nat(a.name, b.name)).map(s => walk(s.id, onFile)));
   }
 
-  // Trả về {name, sections:[{name, items:[[id, tên, rộng, cao, giờ chụp]]}], films:[{id, name}]}
+  // Trả về {name, sections:[{name, items:[[id, tên, rộng, cao, giờ chụp]], groups:[{name, items}]}], films:[{id, name}]}
+  // groups: các thư mục con trực tiếp (từng máy chụp) trong thư mục ngày; items: gộp toàn bộ ảnh của ngày đó.
   async function loadGallery(folderId, onProgress) {
     const [meta, top] = await Promise.all([
       api(`files/${folderId}`, {fields: "id,name,mimeType"}),
@@ -57,9 +58,9 @@
     if (meta.mimeType !== FOLDER) throw new DriveError("notfolder", "Link này là một file, không phải thư mục.");
     let count = 0;
     const films = [];
-    const sec = name => ({name, items: []});
+    const sec = name => ({name, items: [], groups: []});
     const sections = [];
-    const add = (s) => f => {
+    const add = (s, day = s.name) => f => {
       if (IMG.test(f.name)) {
         const m = f.imageMediaMetadata || {};
         let w = m.width || 0, h = m.height || 0;
@@ -67,7 +68,7 @@
         s.items.push([f.id, f.name, w, h, m.time || ""]);
         if (++count % 200 === 0 && onProgress) onProgress(count);
       } else if (VID.test(f.name) || (f.mimeType || "").startsWith("video/")) {
-        films.push({id: f.id, name: f.name.replace(/\.[^.]+$/, "").replace(/[|_]+/g, " ").trim(), path: s.name});
+        films.push({id: f.id, name: f.name.replace(/\.[^.]+$/, "").replace(/[|_]+/g, " ").trim(), path: day});
       }
     };
     const root = sec("Ảnh");
@@ -76,12 +77,26 @@
     await Promise.all(subs.map(async f => {
       const s = sec(f.name);
       sections.push(s);
-      await walk(f.id, add(s));
+      const loose = sec("Ảnh khác");
+      const inner = await list(f.id);
+      inner.filter(x => x.mimeType !== FOLDER).forEach(add(loose, f.name));
+      await Promise.all(inner.filter(x => x.mimeType === FOLDER).map(async x => {
+        const g = sec(x.name);
+        s.groups.push(g);
+        await walk(x.id, add(g, f.name));
+      }));
+      // Thư mục ảnh sửa ("Fix") xếp sau các máy
+      const fix = g => /\bfix\b/i.test(g.name) ? 1 : 0;
+      s.groups.sort((a, b) => fix(a) - fix(b) || nat(a.name, b.name));
+      s.groups.push(loose);
+      s.groups = s.groups.filter(g => g.items.length);
+      s.items = s.groups.flatMap(g => g.items);
     }));
     sections.sort((a, b) => nat(a.name, b.name));
     if (root.items.length) sections.unshift(root);
     // Xếp theo giờ chụp (EXIF "2026:11:29 10:12:33"); ảnh không có giờ chụp xếp theo tên, để cuối
-    sections.forEach(s => s.items.sort((a, b) => (a[4] || "~").localeCompare(b[4] || "~") || nat(a[1], b[1])));
+    const byTime = (a, b) => (a[4] || "~").localeCompare(b[4] || "~") || nat(a[1], b[1]);
+    sections.forEach(s => { s.items.sort(byTime); s.groups.forEach(g => g.items.sort(byTime)); });
     films.sort((a, b) => nat(a.path + a.name, b.path + b.name));
     return {name: meta.name, sections: sections.filter(s => s.items.length), films};
   }
