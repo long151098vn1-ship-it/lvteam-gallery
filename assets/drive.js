@@ -51,7 +51,7 @@
   // Trả về {name, sections:[{name, items:[[id, tên, rộng, cao, giờ chụp]], groups:[{name, items}]}], films:[{id, name}]}
   // groups: các thư mục con trực tiếp (từng máy chụp) trong thư mục ngày; items: gộp toàn bộ ảnh của ngày đó.
   // group.parts (nếu có): thư mục con trong thư mục máy, ví dụ Lễ / Tiệc.
-  async function loadGallery(folderId, onProgress) {
+  async function loadGallery(folderId, onProgress, sp) {
     const [meta, top] = await Promise.all([
       api(`files/${folderId}`, {fields: "id,name,mimeType"}),
       list(folderId),
@@ -59,7 +59,7 @@
     if (meta.mimeType !== FOLDER) throw new DriveError("notfolder", "Link này là một file, không phải thư mục.");
     let count = 0;
     const films = [];
-    const sec = name => ({name, items: [], groups: []});
+    const sec = (name, id) => ({name, id, items: [], groups: []});
     const sections = [];
     const add = (s, day = s.name) => f => {
       if (IMG.test(f.name)) {
@@ -72,17 +72,17 @@
         films.push({id: f.id, name: f.name.replace(/\.[^.]+$/, "").replace(/[|_]+/g, " ").trim(), path: day});
       }
     };
-    const root = sec("Ảnh");
+    const root = sec("Ảnh", folderId);
     top.filter(f => f.mimeType !== FOLDER).forEach(add(root));
     const subs = top.filter(f => f.mimeType === FOLDER).sort((a, b) => nat(a.name, b.name));
     await Promise.all(subs.map(async f => {
-      const s = sec(f.name);
+      const s = sec(f.name, f.id);
       sections.push(s);
       const loose = sec("Ảnh khác");
       const inner = await list(f.id);
       inner.filter(x => x.mimeType !== FOLDER).forEach(add(loose, f.name));
       await Promise.all(inner.filter(x => x.mimeType === FOLDER).map(async x => {
-        const g = sec(x.name);
+        const g = sec(x.name, x.id);
         s.groups.push(g);
         // Thư mục máy có thư mục con (ví dụ "Lễ", "Tiệc") thì giữ riêng từng phần trong g.parts
         const kids = await list(x.id);
@@ -107,8 +107,6 @@
       s.groups.sort((a, b) => fix(a) - fix(b) || nat(a.name, b.name));
       s.groups.push(loose);
       s.groups = s.groups.filter(g => g.items.length);
-      // Ngày chỉ có 1 máy mà máy đó chia Lễ/Tiệc thì hiện luôn các phần đó làm nút chọn
-      if (s.groups.length === 1 && s.groups[0].parts) s.groups = s.groups[0].parts;
       s.items = s.groups.flatMap(g => g.items);
     }));
     sections.sort((a, b) => nat(a.name, b.name));
@@ -116,8 +114,31 @@
     // Xếp theo giờ chụp (EXIF "2026:11:29 10:12:33"); ảnh không có giờ chụp xếp theo tên, để cuối
     const byTime = (a, b) => (a[4] || "~").localeCompare(b[4] || "~") || nat(a[1], b[1]);
     sections.forEach(s => { s.items.sort(byTime); s.groups.forEach(g => { g.items.sort(byTime); (g.parts || []).forEach(pt => pt.items.sort(byTime)); }); });
+    // Chia Lễ / Tiệc theo ảnh mốc đã chọn ở trang tạo link (sp: {id thư mục máy: id ảnh đầu tiên của Tiệc})
+    sections.forEach(s => {
+      s.groups.forEach(g => { if (!g.parts) g.parts = cut(g, sp); if (!g.parts) delete g.parts; });
+      // Ngày chỉ có 1 máy mà máy đó chia Lễ/Tiệc thì hiện luôn các phần đó làm nút chọn
+      if (s.groups.length === 1 && s.groups[0].parts) s.groups = s.groups[0].parts;
+      else if (s.groups.length <= 1) { const p = cut(s, sp); if (p) s.groups = p; }
+    });
     films.sort((a, b) => nat(a.path + a.name, b.path + b.name));
     return {name: meta.name, sections: sections.filter(s => s.items.length), films};
+  }
+
+  function cut(u, sp) {
+    const k = sp && u.id && sp[u.id];
+    const i = k ? u.items.findIndex(it => it[0] === k) : -1;
+    return i > 0 ? [{name: "Lễ", items: u.items.slice(0, i)}, {name: "Tiệc", items: u.items.slice(i)}] : null;
+  }
+  // Các bộ ảnh có thể chia Lễ / Tiệc: từng máy (chưa có thư mục con), hoặc cả ngày nếu ngày chỉ có 1 máy.
+  function splitUnits(d) {
+    const out = [];
+    d.sections.forEach(s => {
+      const named = s.groups.filter(g => g.id);
+      if (s.groups.length <= 1 && !named.length) out.push({id: s.id, name: s.name, items: s.items});
+      else named.forEach(g => { if (!g.parts) out.push({id: g.id, name: d.sections.length > 1 && s.groups.length > 1 ? `${s.name} · ${g.name}` : g.name, items: g.items}); });
+    });
+    return out.filter(u => u.items.length >= 20);
   }
 
   function parseFolderId(text) {
@@ -141,5 +162,5 @@
 
   const thumb = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}`;
 
-  window.LVDrive = {loadGallery, parseFolderId, encode, decode, thumb, DriveError};
+  window.LVDrive = {loadGallery, splitUnits, parseFolderId, encode, decode, thumb, DriveError};
 })();

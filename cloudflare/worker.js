@@ -2,7 +2,8 @@
 // - /<ten-album>  -> trang album, tiêu đề "ALBUM | Tên" + ảnh bìa khi gửi qua Zalo/Messenger
 // - POST /api/album -> lưu album, trả về link ngắn
 // - Các đường dẫn khác (/tao/, /assets/...) lấy nguyên từ GitHub Pages
-// Cần binding KV tên ALBUMS. Bản ghi: "a:<slug>" -> {f,t,d,c,cs,at}; "f:<folderId>" -> slug.
+// - GET /api/album?f=<folderId> -> thông tin album đã lưu của thư mục đó (để trang tạo link mở lại mốc Lễ/Tiệc)
+// Cần binding KV tên ALBUMS. Bản ghi: "a:<slug>" -> {f,t,d,c,cs,sp,at}; "f:<folderId>" -> slug.
 const ORIGIN = "https://long151098vn1-ship-it.github.io/lvteam-gallery";
 const RESERVED = new Set(["tao", "g", "assets", "api", "index", "cloudflare", "functions"]);
 
@@ -21,6 +22,11 @@ async function createAlbum(request, env) {
   // Danh sách ảnh bìa (tự chuyển trên trang khách)
   const cs = Array.isArray(b.cs) ? [...new Set(b.cs.filter(x => typeof x === "string" && ID.test(x)))].slice(0, 8) : [];
   if (cs.length > 1) rec.cs = cs;
+  // Mốc chia Lễ / Tiệc: {id thư mục máy: id ảnh đầu tiên của Tiệc}
+  if (b.sp && typeof b.sp === "object") {
+    const sp = Object.entries(b.sp).filter(([k, v]) => ID.test(k) && typeof v === "string" && ID.test(v)).slice(0, 30);
+    if (sp.length) rec.sp = Object.fromEntries(sp);
+  }
   // Cùng thư mục Drive thì giữ link cũ, chỉ cập nhật tên/ngày/ảnh bìa
   let slug = await env.ALBUMS.get("f:" + f);
   if (!slug) {
@@ -34,6 +40,14 @@ async function createAlbum(request, env) {
   }
   await env.ALBUMS.put("a:" + slug, JSON.stringify(rec));
   return json({slug, url: new URL("/" + slug, request.url).href});
+}
+
+async function getAlbum(url, env) {
+  const f = url.searchParams.get("f") || "";
+  const slug = ID.test(f) ? await env.ALBUMS.get("f:" + f) : null;
+  const raw = slug ? await env.ALBUMS.get("a:" + slug) : null;
+  if (!raw) return json({error: "not found"}, 404);
+  return json({slug, url: url.origin + "/" + slug, ...JSON.parse(raw)});
 }
 
 async function proxy(path, request) {
@@ -70,6 +84,7 @@ export default {
     const url = new URL(request.url);
     const p = url.pathname;
     if (p === "/api/album" && request.method === "POST") return createAlbum(request, env);
+    if (p === "/api/album" && request.method === "GET") return getAlbum(url, env);
     if (p === "/" || p === "/tao") return Response.redirect(url.origin + "/tao/", 302);
     const m = p.match(/^\/([a-z0-9-]{1,60})\/?$/i);
     if (m && !RESERVED.has(m[1].toLowerCase())) {

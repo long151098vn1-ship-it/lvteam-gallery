@@ -76,6 +76,26 @@
   .preview .b{font-size:8px;letter-spacing:.45em;text-transform:uppercase}
   .preview .t{font-family:var(--serif);font-weight:300;font-size:clamp(40px,6vw,60px);line-height:1;margin:12px 0 8px;text-shadow:0 2px 20px rgba(0,0,0,.35)}
   .preview .d{font-family:var(--serif);font-style:italic;font-size:15px}
+  .split{border-top:1px solid var(--line);padding:16px 0}
+  .split:first-of-type{border-top:0;padding-top:0}
+  .split-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .split-head b{font-weight:500;font-size:15px}
+  .split-head .cnt{font-size:12px;color:var(--muted)}
+  .split-head .acts{margin-left:auto;display:flex;gap:8px}
+  .mini{padding:8px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.4);font-size:12px;letter-spacing:.04em}
+  .mini.on{background:var(--ink);color:#141714;border-color:var(--ink)}
+  .split-msg{font-size:13px;color:var(--muted);margin:12px 0 10px;line-height:1.6}
+  .split-msg b{color:var(--ink);font-weight:500}
+  .strip{display:flex;align-items:stretch;gap:6px}
+  .strip .nav{flex:none;width:34px;border:1px solid var(--line);border-radius:3px;font-size:18px}
+  .strip .row{flex:1;display:grid;grid-template-columns:repeat(12,1fr);gap:4px;min-width:0}
+  .strip figure{position:relative;margin:0;cursor:pointer;aspect-ratio:3/2;background:#222;border-radius:2px;overflow:hidden}
+  .strip figure img{width:100%;height:100%;object-fit:cover;display:block}
+  .strip figure.tiec{outline:1px solid rgba(232,180,120,.55);outline-offset:-1px}
+  .strip figure.first{outline:3px solid #e8b478;outline-offset:-3px}
+  .strip figure span{position:absolute;left:3px;top:3px;font-size:10px;padding:1px 5px;border-radius:2px;background:rgba(0,0,0,.6)}
+  .strip figure:hover img{opacity:.8}
+  @media(max-width:700px){.strip .row{grid-template-columns:repeat(6,1fr)}.strip .row figure:nth-child(-n+3),.strip .row figure:nth-last-child(-n+3){display:none}}
   .picker-head{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   .picker-head button{padding:6px 14px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
   .picker-head button.on{background:var(--ink);border-color:var(--ink);color:#141714}
@@ -170,8 +190,13 @@
       </div>
     </section>
 
+    <section class="card hidden" id="splitCard">
+      <div class="step"><span class="num">4</span><h2>Chia Lễ / Tiệc</h2><span class="hint">Không bắt buộc. Máy nào chụp cả lễ và tiệc<br>thì bấm "Chia Lễ / Tiệc", trang tự tìm chỗ chuyển.</span></div>
+      <div id="splitList"></div>
+    </section>
+
     <section class="card result">
-      <div class="step"><span class="num">4</span><h2>Link gửi khách</h2></div>
+      <div class="step"><span class="num">5</span><h2>Link gửi khách</h2></div>
       <div class="linkbox"><input type="text" id="out" readonly></div>
       <div class="actions">
         <button class="btn" id="copyBtn">Sao chép link</button>
@@ -190,13 +215,14 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=7"></script>
-<script src="../assets/drive.js?v=7"></script>
+<script src="../assets/config.js?v=8"></script>
+<script src="../assets/drive.js?v=8"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
 const GALLERY = new URL("../g/", location.href).href;
 let folder = null, data = null, covers = [], pickSec = 0, pickShown = 0;
+let splits = {}, units = [], splitView = {}, splitBusy = {};
 const MAX_COVERS = 8, AUTO_COVERS = 5;
 const PICK_BATCH = 60;
 
@@ -238,8 +264,130 @@ async function check() {
   if (!covers.length && data.sections[0]) covers = [data.sections[0].items[0][0]];
   buildPicker();
   suggestCovers(data);
+  splits = {}; splitView = {}; splitBusy = {};
+  units = LVDrive.splitUnits(data);
+  renderSplits();
   $("after").classList.remove("hidden");
   update();
+  loadSaved(id, data, !!saved);
+}
+
+// Mở lại album đã lưu trên máy chủ (mốc Lễ/Tiệc; tên, ngày, ảnh bìa nếu máy này chưa từng tạo)
+async function loadSaved(id, d0, hasLocal) {
+  if (!SHORTAPI) return;
+  let a;
+  try { const r = await fetch("/api/album?f=" + encodeURIComponent(id), {cache: "no-store"}); if (!r.ok) return; a = await r.json(); } catch (e) { return; }
+  if (data !== d0) return;
+  if (a.sp) units.forEach(u => { if (a.sp[u.id] && u.items.some(it => it[0] === a.sp[u.id])) splits[u.id] = a.sp[u.id]; });
+  if (!hasLocal) {
+    if (a.t) $("title").value = a.t;
+    if (a.d) $("date").value = a.d;
+    const cs = a.cs && a.cs.length ? a.cs : a.c ? [a.c] : [];
+    if (cs.length) { covers = cs.slice(); userPicked = true; buildPicker(); }
+  }
+  renderSplits(); update();
+}
+
+// ---- Chia Lễ / Tiệc ----
+// Ảnh thường không còn giờ chụp, nên so màu, độ sáng và bố cục từng ảnh (ảnh nhỏ 32x24)
+// rồi tìm chỗ cắt làm 2 đoạn khác nhau nhiều nhất: lễ ở nhà sáng, tiệc ở sảnh tối, đổi trang phục.
+function featOf(img, ctx) {
+  ctx.drawImage(img, 0, 0, 32, 24);
+  const d = ctx.getImageData(0, 0, 32, 24).data;
+  let sL = 0, sL2 = 0, rg = 0, bg = 0;
+  const grid = new Float32Array(36);
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) {
+    const i = (y * 32 + x) * 4, r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, L = (r + g + b) / 3;
+    sL += L; sL2 += L * L; rg += r - g; bg += b - g;
+    const c = ((y >> 3) * 4 + (x >> 3)) * 3;
+    grid[c] += r; grid[c + 1] += g; grid[c + 2] += b;
+  }
+  const n = 768, m = sL / n;
+  return [m, Math.sqrt(Math.max(0, sL2 / n - m * m)), rg / n, bg / n, ...Array.from(grid, v => v / 64 * .5)];
+}
+async function findSplit(items, onProgress) {
+  const c = document.createElement("canvas"); c.width = 32; c.height = 24;
+  const ctx = c.getContext("2d", {willReadFrequently: true});
+  const F = new Array(items.length).fill(null);
+  let next = 0, done = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      await new Promise(res => {
+        const im = new Image(); im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer";
+        im.onload = () => { try { F[i] = featOf(im, ctx); } catch (e) {} res(); };
+        im.onerror = res; im.src = thumb(items[i][0], 48);
+      });
+      if (++done % 25 === 0) onProgress(done);
+    }
+  };
+  await Promise.all(Array.from({length: 24}, worker));
+  const idx = F.map((f, i) => f ? i : -1).filter(i => i >= 0);
+  const n = idx.length;
+  if (n < 20) return -1;
+  const D = F[idx[0]].length, X = idx.map(i => F[i]);
+  for (let j = 0; j < D; j++) {
+    let m = 0, v = 0; X.forEach(x => m += x[j]); m /= n; X.forEach(x => v += (x[j] - m) ** 2);
+    const sd = Math.sqrt(v / n) + 1e-6; X.forEach(x => x[j] = (x[j] - m) / sd);
+  }
+  // Tổng dồn để tính sai số mỗi đoạn nhanh
+  const S = [new Float64Array(D)], Q = [0];
+  X.forEach((x, k) => { const s = Float64Array.from(S[k]); let q = Q[k]; x.forEach((v, j) => { s[j] += v; q += v * v; }); S.push(s); Q.push(q); });
+  const sse = (a, b) => { let t = 0; for (let j = 0; j < D; j++) { const v = S[b][j] - S[a][j]; t += v * v; } return Q[b] - Q[a] - t / (b - a); };
+  const mn = Math.max(10, Math.floor(n / 20));
+  let best = Infinity, bk = -1;
+  for (let k = mn; k <= n - mn; k++) { const v = sse(0, k) + sse(k, n); if (v < best) { best = v; bk = k; } }
+  return bk < 0 ? -1 : idx[bk];
+}
+async function autoSplit(u) {
+  splitBusy[u.id] = 0; renderSplits();
+  const k = await findSplit(u.items, n => { splitBusy[u.id] = n; renderSplits(); });
+  delete splitBusy[u.id];
+  if (k > 0) { splits[u.id] = u.items[k][0]; splitView[u.id] = k; }
+  else toast("Chưa tìm được chỗ chuyển, hãy tự bấm chọn ảnh đầu tiên của tiệc");
+  renderSplits(); update();
+}
+function renderSplits() {
+  $("splitCard").classList.toggle("hidden", !units.length);
+  const box = $("splitList"); box.innerHTML = "";
+  units.forEach(u => {
+    const el = document.createElement("div"); el.className = "split";
+    const k = splits[u.id] ? u.items.findIndex(it => it[0] === splits[u.id]) : -1;
+    const busy = u.id in splitBusy;
+    el.innerHTML = `<div class="split-head"><b></b><span class="cnt">${u.items.length} ảnh</span><span class="acts"></span></div>`;
+    el.querySelector("b").textContent = u.name;
+    const acts = el.querySelector(".acts");
+    const btn = (t, on, f) => { const b = document.createElement("button"); b.className = "mini" + (on ? " on" : ""); b.textContent = t; b.onclick = f; acts.appendChild(b); };
+    if (busy) {
+      const m = document.createElement("div"); m.className = "split-msg";
+      m.innerHTML = `<span class="spin"></span>Đang xem từng ảnh để tìm chỗ chuyển từ lễ sang tiệc… ${splitBusy[u.id]}/${u.items.length}`;
+      el.appendChild(m);
+    } else if (k > 0) {
+      btn("Tìm lại", false, () => autoSplit(u));
+      btn("Bỏ chia", false, () => { delete splits[u.id]; renderSplits(); update(); });
+      const m = document.createElement("div"); m.className = "split-msg";
+      m.innerHTML = `<b>Lễ: ${k} ảnh</b> · <b>Tiệc: ${u.items.length - k} ảnh</b>, bắt đầu từ ảnh <b></b>.<br>Xem các ảnh quanh mốc bên dưới. Chưa đúng thì bấm vào ảnh đầu tiên của tiệc, dùng ‹ › để xem trước, sau.`;
+      m.querySelectorAll("b")[2].textContent = u.items[k][1];
+      el.appendChild(m);
+      const v = splitView[u.id] ?? k, from = Math.max(0, Math.min(u.items.length - 12, v - 6));
+      const strip = document.createElement("div"); strip.className = "strip";
+      const nav = (t, d) => { const b = document.createElement("button"); b.className = "nav"; b.textContent = t; b.onclick = () => { splitView[u.id] = Math.max(6, Math.min(u.items.length - 6, v + d)); renderSplits(); }; return b; };
+      const row = document.createElement("div"); row.className = "row";
+      for (let i = from; i < Math.min(u.items.length, from + 12); i++) {
+        const f = document.createElement("figure");
+        f.className = (i >= k ? "tiec" : "") + (i === k ? " first" : "");
+        f.title = u.items[i][1] + " · bấm để chọn làm ảnh đầu tiên của tiệc";
+        f.innerHTML = `<img alt="" referrerpolicy="no-referrer" loading="lazy" src="${thumb(u.items[i][0], 240)}">${i === k ? "<span>Tiệc ▸</span>" : i === k - 1 ? "<span>◂ Lễ</span>" : ""}`;
+        f.onclick = () => { if (i === 0) return toast("Phần lễ cần ít nhất 1 ảnh"); splits[u.id] = u.items[i][0]; splitView[u.id] = i; renderSplits(); update(); };
+        row.appendChild(f);
+      }
+      strip.append(nav("‹", -10), row, nav("›", 10));
+      el.appendChild(strip);
+    } else {
+      btn("Chia Lễ / Tiệc", false, () => autoSplit(u));
+    }
+    box.appendChild(el);
+  });
 }
 
 const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -401,6 +549,7 @@ function update() {
   if (d) p.d = d;
   if (covers.length) p.c = covers[0];
   if (covers.length > 1) p.cs = covers.slice();
+  if (Object.keys(splits).length) p.sp = {...splits};
   cur_p = p;
   if (SHORTAPI) {
     const h = history_().find(x => x.f === folder && x.url && !x.url.includes("#"));

@@ -295,8 +295,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=7"></script>
-<script src="../assets/drive.js?v=7"></script>
+<script src="../assets/config.js?v=8"></script>
+<script src="../assets/drive.js?v=8"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -513,7 +513,7 @@ function fail(msg) { $("loader").classList.add("err"); $("loadMsg").textContent 
 async function start() {
   if (!P || !P.f) return fail("Link album không đúng. Vui lòng liên hệ LV TEAM để nhận lại link.");
   try {
-    D = await LVDrive.loadGallery(P.f, n => $("loadMsg").textContent = `Đang mở album… ${n} ảnh`);
+    D = await LVDrive.loadGallery(P.f, n => $("loadMsg").textContent = `Đang mở album… ${n} ảnh`, P.sp);
   } catch (e) {
     return fail(e.kind === "notfound"
       ? "Album đang được cập nhật hoặc chưa mở quyền xem. Vui lòng thử lại sau hoặc liên hệ LV TEAM."
