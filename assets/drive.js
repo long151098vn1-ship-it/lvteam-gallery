@@ -50,6 +50,7 @@
 
   // Trả về {name, sections:[{name, items:[[id, tên, rộng, cao, giờ chụp]], groups:[{name, items}]}], films:[{id, name}]}
   // groups: các thư mục con trực tiếp (từng máy chụp) trong thư mục ngày; items: gộp toàn bộ ảnh của ngày đó.
+  // group.parts (nếu có): thư mục con trong thư mục máy, ví dụ Lễ / Tiệc.
   async function loadGallery(folderId, onProgress) {
     const [meta, top] = await Promise.all([
       api(`files/${folderId}`, {fields: "id,name,mimeType"}),
@@ -83,20 +84,38 @@
       await Promise.all(inner.filter(x => x.mimeType === FOLDER).map(async x => {
         const g = sec(x.name);
         s.groups.push(g);
-        await walk(x.id, add(g, f.name));
+        // Thư mục máy có thư mục con (ví dụ "Lễ", "Tiệc") thì giữ riêng từng phần trong g.parts
+        const kids = await list(x.id);
+        const kf = kids.filter(k => k.mimeType === FOLDER);
+        if (!kf.length) return kids.forEach(add(g, f.name));
+        const other = sec("Ảnh khác");
+        kids.filter(k => k.mimeType !== FOLDER).forEach(add(other, f.name));
+        g.parts = [];
+        await Promise.all(kf.map(async k => {
+          const pt = sec(k.name);
+          g.parts.push(pt);
+          await walk(k.id, add(pt, f.name));
+        }));
+        g.parts.sort((a, b) => nat(a.name, b.name));
+        g.parts.push(other);
+        g.parts = g.parts.filter(pt => pt.items.length);
+        g.items = g.parts.flatMap(pt => pt.items);
+        if (g.parts.length < 2) delete g.parts;
       }));
       // Thư mục ảnh sửa ("Fix") xếp sau các máy
       const fix = g => /\bfix\b/i.test(g.name) ? 1 : 0;
       s.groups.sort((a, b) => fix(a) - fix(b) || nat(a.name, b.name));
       s.groups.push(loose);
       s.groups = s.groups.filter(g => g.items.length);
+      // Ngày chỉ có 1 máy mà máy đó chia Lễ/Tiệc thì hiện luôn các phần đó làm nút chọn
+      if (s.groups.length === 1 && s.groups[0].parts) s.groups = s.groups[0].parts;
       s.items = s.groups.flatMap(g => g.items);
     }));
     sections.sort((a, b) => nat(a.name, b.name));
     if (root.items.length) sections.unshift(root);
     // Xếp theo giờ chụp (EXIF "2026:11:29 10:12:33"); ảnh không có giờ chụp xếp theo tên, để cuối
     const byTime = (a, b) => (a[4] || "~").localeCompare(b[4] || "~") || nat(a[1], b[1]);
-    sections.forEach(s => { s.items.sort(byTime); s.groups.forEach(g => g.items.sort(byTime)); });
+    sections.forEach(s => { s.items.sort(byTime); s.groups.forEach(g => { g.items.sort(byTime); (g.parts || []).forEach(pt => pt.items.sort(byTime)); }); });
     films.sort((a, b) => nat(a.path + a.name, b.path + b.name));
     return {name: meta.name, sections: sections.filter(s => s.items.length), films};
   }

@@ -72,6 +72,8 @@
   .sub .n{font-size:11px;opacity:.6}
   .sub:hover{background:rgba(255,255,255,.08)}
   .sub.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:400}
+  #parts{border-top:0;padding-top:0}
+  #parts .sub{height:30px;padding:0 13px;font-size:11px}
 
   /* ---------- Gallery ---------- */
   main{padding:clamp(28px,5vw,56px) 0 110px;min-height:60vh}
@@ -235,6 +237,7 @@
   </div>
   <div class="tabs" id="tabs"></div>
   <div class="subs" id="subs" hidden></div>
+  <div class="subs" id="parts" hidden></div>
 </nav>
 
 <main>
@@ -292,8 +295,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="../assets/config.js?v=6"></script>
-<script src="../assets/drive.js?v=6"></script>
+<script src="../assets/config.js?v=7"></script>
+<script src="../assets/drive.js?v=7"></script>
 <script>
 const $ = id => document.getElementById(id);
 const {thumb} = LVDrive;
@@ -427,7 +430,8 @@ const allItems = () => {
   const multi = D.sections.length > 1;
   // Nhiều thư mục con thì gắn tên thư mục vào trước tên file để không bị trùng tên
   const groups = s => s.groups.length > 1 ? s.groups : [{items: s.items}];
-  return D.sections.flatMap(s => groups(s).flatMap(g => g.items.map(it => [it[0], [multi && s.name, g.name, it[1]].filter(Boolean).join("/")])));
+  const parts = g => g.parts || [{items: g.items}];
+  return D.sections.flatMap(s => groups(s).flatMap(g => parts(g).flatMap(p => p.items.map(it => [it[0], [multi && s.name, g.name, p.name, it[1]].filter(Boolean).join("/")]))));
 };
 function downloadAll() {
   const items = allItems(), total = items.length;
@@ -549,29 +553,37 @@ function render() {
   select(tabKey);
 }
 
-// Hàng nút chọn máy (thư mục con) của ngày đang xem
-function renderSubs(tab, gi) {
-  const box = $("subs");
-  box.hidden = !tab.groups; box.innerHTML = "";
-  (tab.groups || []).forEach((g, i) => {
+// Hàng nút chọn máy (thư mục con) của ngày đang xem, và hàng chọn Lễ / Tiệc của máy đang xem
+function pills(id, list, on, keyOf) {
+  const box = $(id);
+  box.hidden = !list; box.innerHTML = "";
+  (list || []).forEach((g, i) => {
     const b = document.createElement("button");
-    b.className = "sub" + (i === gi ? " on" : "");
+    b.className = "sub" + (i === on ? " on" : "");
     b.innerHTML = `<span></span><span class="n">${g.items.length}</span>`;
     b.querySelector("span").textContent = g.name;
-    b.onclick = () => { select(tab.key + "." + i); $("gallery").scrollIntoView({behavior: "smooth"}); };
+    b.onclick = () => { select(keyOf(i)); $("gallery").scrollIntoView({behavior: "smooth"}); };
     box.appendChild(b);
-    if (i === gi) box.scrollLeft = b.offsetLeft - 16;
+    if (i === on) box.scrollLeft = b.offsetLeft - 16;
   });
+}
+function renderSubs(tab, gi, pi) {
+  pills("subs", tab.groups, gi, i => tab.key + "." + i);
+  const grp = tab.groups && tab.groups[gi];
+  pills("parts", grp && grp.parts, pi, i => tab.key + "." + gi + "." + i);
 }
 
 function select(key) {
-  // "s0" = ngày, "s0.1" = máy thứ 2 của ngày đó. Ngày có nhiều máy thì luôn xem từng máy, không trộn chung.
-  const [tk, gk] = (key || "").split(".");
+  // "s0" = ngày, "s0.1" = máy thứ 2 của ngày đó, "s0.1.1" = phần thứ 2 (Tiệc) của máy đó.
+  // Ngày có nhiều máy thì luôn xem từng máy, máy chia Lễ/Tiệc thì xem từng phần, không trộn chung.
+  const [tk, gk, pk] = (key || "").split(".");
   const tab = tabs.find(t => t.key === tk) || tabs[0];
   const gi = tab.groups && tab.groups[gk] ? +gk : 0, grp = tab.groups && tab.groups[gi];
-  cur = grp ? {...tab, key: tab.key + (gi ? "." + gi : ""), items: grp.items} : tab;
+  const pi = grp && grp.parts && grp.parts[pk] ? +pk : 0, part = grp && grp.parts && grp.parts[pi];
+  const sub = part || grp;
+  cur = sub ? {...tab, key: tab.key + (gi || pi ? "." + gi : "") + (pi ? "." + pi : ""), items: sub.items} : tab;
   const home = cur.key === tabs[0].key;
-  renderSubs(tab, gi);
+  renderSubs(tab, gi, pi);
   if (cur.fav) cur.items = D.sections.flatMap(s => s.items).filter(it => favs.has(it[0]));
   if (cur.films && selecting) setSelecting(false);
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.k === tab.key));
@@ -595,7 +607,7 @@ function select(key) {
     return;
   }
   $("grid").hidden = false; $("films").hidden = true;
-  $("secCount").textContent = (grp ? grp.name + " · " : "") + cur.items.length + " ảnh";
+  $("secCount").textContent = (grp ? grp.name + " · " : "") + (part ? part.name + " · " : "") + cur.items.length + " ảnh";
   if (cur.fav) {
     $("secHint").hidden = false;
     if (cur.items.length) {

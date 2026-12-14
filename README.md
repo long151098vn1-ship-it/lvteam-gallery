@@ -22,6 +22,7 @@ Cùng một thư mục Drive thì luôn giữ đúng một link. Tạo lại ch�
   - Xem ảnh lớn hiện tên file ở góc trên bên trái.
   - Ảnh bìa: trang tạo link chọn sẵn 5 ảnh (tối đa 8), lưu vào trường `cs`. Trang khách mở ngẫu nhiên 1 ảnh và tự chuyển sau 5 giây. Album tạo trước ngày này chỉ có 1 ảnh bìa, muốn tự chuyển thì tạo lại link (giữ nguyên link cũ).
 - **Cập nhật 11/12/2026**: ngày nào có nhiều thư mục máy (ví dụ `28.11/LV TEAM 1`, `28.11/LV TEAM 2`) thì trang khách hiện nút chọn từng máy dưới tên ngày, không trộn chung. Ngày chỉ có 1 máy thì như cũ. Ảnh để lẻ ngoài thư mục máy nằm ở mục "Ảnh khác".
+- **Cập nhật 14/12/2026 (Lễ / Tiệc)**: thư mục máy nào chụp cả lễ và tiệc thì thợ tạo 2 thư mục con trong đó, ví dụ `28.11/LV TEAM 1/Lễ` và `28.11/LV TEAM 1/Tiệc`. Trang khách hiện thêm hàng nút Lễ / Tiệc dưới nút chọn máy, bấm phần nào ra ảnh phần đó. Máy chỉ chụp lễ hoặc chỉ chụp tiệc thì để ảnh thẳng trong thư mục máy như cũ. Album không có thư mục ngày (`LV TEAM 1/Lễ`) thì Lễ / Tiệc hiện ngay ở hàng nút dưới tên máy. Ngày chỉ có 1 máy chia Lễ / Tiệc thì hàng nút là Lễ / Tiệc luôn. Album đã tạo link không cần tạo lại.
 - **Thứ tự ảnh**: theo giờ chụp (EXIF) nếu file còn giữ, không thì theo tên file. Muốn xếp theo giờ chụp, lúc xuất ảnh để Metadata là "All Metadata".
 - **Link ngắn**: Cloudflare Worker `album` (mã nguồn ở `cloudflare/worker.js`, dán vào trình sửa của Worker).
   - Lấy trang từ GitHub Pages, gắn tiêu đề `ALBUM | Tên` kèm ảnh bìa khi gửi qua Zalo/Messenger.
