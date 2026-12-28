@@ -186,6 +186,16 @@
   .opts{display:flex;flex-wrap:wrap;gap:8px}
   .opts button{padding:10px 14px;border:1px solid rgba(255,255,255,.25);border-radius:99px;font-size:12px;letter-spacing:.04em}
   .opts button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .pk-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 8px}
+  .pk-head b{font-weight:500;font-size:14px}
+  .pk-head button{font-size:12px;padding:8px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .pk{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-height:min(46vh,380px);overflow:auto;-webkit-overflow-scrolling:touch}
+  .pk button{position:relative;aspect-ratio:1;overflow:hidden;background:#222;padding:0}
+  .pk img{width:100%;height:100%;object-fit:cover;display:block;opacity:.5;transition:opacity .2s}
+  .pk button.on img{opacity:1}
+  .pk button.on{outline:2px solid var(--ink);outline-offset:-2px}
+  .pk button.on::after{content:"✓";position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;line-height:20px;text-align:center}
+  .pk em{position:absolute;left:4px;bottom:4px;font-style:normal;font-size:9px;letter-spacing:.02em;padding:2px 5px;border-radius:2px;background:rgba(0,0,0,.72);color:#fff}
   .send .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
   .sec-head .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.45);margin-left:8px}
   @media(max-width:600px){.sec-head .btn.ghost{margin:12px 0 0}}
@@ -328,6 +338,10 @@
         <p class="note">Nên chọn khoảng 120 ảnh cho 10 phút, 360 ảnh cho 30 phút. Ít hơn thì ảnh sẽ lặp lại.</p>
       </div>
       <p class="note" id="sDocNote" hidden>Nên chọn khoảng 20 đến 30 ảnh đẹp nhất.</p>
+    </div>
+    <div id="sPick" hidden>
+      <div class="pk-head"><b id="pkCount"></b><button id="pkAll">Chọn tất cả</button></div>
+      <div class="pk" id="pkGrid"></div>
     </div>
     <label for="sTen">Tên cô dâu + chú rể</label>
     <input id="sTen" type="text" autocomplete="off">
@@ -715,16 +729,52 @@ function pick(id, key) {
     $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
     if (key === "kind") { $("sSnp").hidden = SEND.kind !== "snp"; $("sSlide").hidden = SEND.kind !== "slide"; }
     if (key === "loai") { $("sNgang").hidden = SEND.loai !== "ngang"; $("sDocNote").hidden = SEND.loai !== "doc"; }
+    if (key === "kind" || key === "loai") { $("sGo").disabled = false; $("sMsg").textContent = ""; renderPick(); }
   });
 }
+// Thả tim chỉ là "thích". Mỗi loại (SNP, slide ngang, slide dọc) có danh sách tick riêng, một ảnh nằm ở nhiều loại được.
+const MIN_PICK = {snp: 6, ngang: 10, doc: 8};
+const PKEY = "lv-pick-" + (P && P.f);
+let picks = {}; try { picks = JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (e) {}
+const sendKind = () => SEND.kind === "slide" ? SEND.loai : SEND.kind;
+const favItems = () => D.sections.flatMap(s => s.items).filter(it => favs.has(it[0]));
+const chosenFor = k => { const w = new Set(picks[k] || []); return favItems().filter(it => w.has(it[0])); };
+function setPick(k, ids) { picks[k] = ids; try { localStorage.setItem(PKEY, JSON.stringify(picks)); } catch (e) {} pickCount(); }
+function pickCount() {
+  const k = sendKind(), n = k ? chosenFor(k).length : 0, all = favs.size;
+  if (k) $("pkCount").textContent = `Chọn ảnh làm ${KIND_NAME[k]}: ${n}/${all}`;
+  $("pkAll").textContent = n === all ? "Bỏ chọn hết" : "Chọn tất cả";
+  if (!$("sGo").disabled) $("sGo").textContent = k && n ? `Gửi ${n} ảnh làm ${KIND_NAME[k]}` : "Gửi";
+}
+function renderPick() {
+  const k = sendKind(), g = $("pkGrid");
+  $("sPick").hidden = !k; g.innerHTML = "";
+  if (k) {
+    const on = new Set(picks[k] || []);
+    favItems().forEach(it => {
+      const b = document.createElement("button"), im = document.createElement("img");
+      im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.alt = it[1]; im.src = thumb(it[0], 240); b.appendChild(im);
+      const other = Object.keys(KIND_NAME).filter(x => x !== k && (picks[x] || []).includes(it[0])).map(x => x === "snp" ? "SNP" : "Slide");
+      if (other.length) { const t = document.createElement("em"); t.textContent = [...new Set(other)].join(" + "); b.appendChild(t); }
+      b.classList.toggle("on", on.has(it[0]));
+      b.onclick = () => {
+        const s = new Set(picks[k] || []); s.has(it[0]) ? s.delete(it[0]) : s.add(it[0]);
+        b.classList.toggle("on", s.has(it[0])); setPick(k, [...s]);
+      };
+      g.appendChild(b);
+    });
+  }
+  pickCount();
+}
+$("pkAll").onclick = () => { const k = sendKind(); setPick(k, chosenFor(k).length === favs.size ? [] : favItems().map(it => it[0])); renderPick(); };
 pick("sKind", "kind"); pick("sSo", "so"); pick("sLoai", "loai"); pick("sPhut", "phut");
 $("secSend").onclick = () => {
   const n = favs.size;
-  $("sLead").textContent = `${n} ảnh bạn đã thả tim sẽ được gửi thẳng cho LV TEAM, không cần tải về.`;
+  $("sLead").textContent = `Bạn đã thả tim ${n} ảnh. Chọn loại muốn làm, rồi bấm vào những ảnh dùng cho loại đó.`;
   if (!$("sTen").value) $("sTen").value = ((P && P.t) || "").replace(/\s*&\s*/g, " - ");
   let sent = []; try { sent = JSON.parse(localStorage.getItem(SKEY) || "[]"); } catch (e) {}
   $("sMsg").textContent = sent.length ? "Đã gửi trước đó: " + sent.map(x => `${KIND_NAME[x.k] || x.k} ${x.n} ảnh lúc ${x.at}`).join("; ") + ". Muốn đổi ảnh thì nhắn LV TEAM giúp nhé." : "";
-  $("sGo").disabled = false; $("sGo").textContent = "Gửi";
+  $("sGo").disabled = false; renderPick();
   $("sendModal").classList.add("open");
 };
 $("sClose").onclick = () => $("sendModal").classList.remove("open");
@@ -735,8 +785,8 @@ $("sGo").onclick = async () => {
   if (kind === "ngang" && !SEND.phut) return toast("Chọn thời lượng slide");
   if (!ten) return toast("Điền tên cô dâu + chú rể giúp mình nhé");
   if (SEND.kind === "snp" && !SEND.so) return toast("Chọn số lượng hình SNP");
-  const items = D.sections.flatMap(s => s.items).filter(it => favs.has(it[0]));
-  if (items.length < 6) return toast("Chọn ít nhất 6 ảnh nhé");
+  const items = chosenFor(kind);
+  if (items.length < MIN_PICK[kind]) return toast(`Chọn ít nhất ${MIN_PICK[kind]} ảnh làm ${KIND_NAME[kind]} nhé`);
   const page = location.origin + location.pathname;
   const at = new Date().toLocaleString("vi");
   const pickLink = location.origin + "/g/#" + LVDrive.encode({f: P.f, t: P.t, d: P.d, c: P.c, pk: packPick(items.map(it => it[0])), muc: KIND_NAME[kind], at});
@@ -756,7 +806,7 @@ $("sGo").onclick = async () => {
     sent.push({k: kind, n: items.length, at});
     try { localStorage.setItem(SKEY, JSON.stringify(sent)); } catch (e) {}
     $("sGo").textContent = "Đã gửi ✓";
-    $("sMsg").textContent = `LV TEAM đã nhận ${items.length} ảnh để làm ${KIND_NAME[kind]}. Làm xong LV TEAM sẽ gửi bạn nhé.`;
+    $("sMsg").textContent = `LV TEAM đã nhận ${items.length} ảnh để làm ${KIND_NAME[kind]}. Muốn làm thêm loại khác thì chọn loại đó ở trên rồi gửi tiếp nhé.`;
   } catch (e) {
     $("sGo").disabled = false; $("sGo").textContent = "Gửi lại";
     $("sMsg").textContent = "Chưa gửi được, kiểm tra mạng rồi bấm Gửi lại giúp mình nhé.";
