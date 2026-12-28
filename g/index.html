@@ -243,7 +243,7 @@
     <h1 id="heroTitle"></h1>
     <div class="date" id="heroDate"></div>
     <div class="ctas">
-      <a class="cta" href="#gallery">Xem ảnh</a>
+      <a class="cta" id="heroGo" href="#gallery">Xem ảnh</a>
       <button class="cta" id="heroAll" hidden><svg><use href="#i-dl"/></svg>Tải tất cả ảnh</button>
     </div>
   </div>
@@ -552,7 +552,7 @@ function startCovers(list, reveal) {
   imgs[i] = mk(list[i]);
   const first = imgs[i];
   const show = () => { first.classList.add("on"); reveal(); };
-  first.complete ? show() : (first.onload = first.onerror = show);
+  first.complete ? show() : (first.onload = show, first.onerror = () => { first.remove(); reveal(); });
   setTimeout(reveal, 4000);
   if (list.length < 2) return;
   let next = (i + 1) % list.length;
@@ -593,6 +593,7 @@ function render() {
   if (!covers.length) covers = [P.c || (D.sections[0] ? D.sections[0].items[0][0] : null)].filter(Boolean);
   startCovers(covers, reveal);
   $("allDl").hidden = $("heroAll").hidden = !D.sections.length;
+  if (!D.sections.length && D.films.length) $("heroGo").textContent = "Xem phim";   // link slide / phim: không có ảnh
   $("heroTitle").textContent = title;
   $("heroDate").textContent = P.d || "";
   $("barName").textContent = title;
