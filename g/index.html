@@ -176,6 +176,20 @@
   .box .btn+.link{margin-top:14px}
   .box .link{display:block;margin:12px auto 0;font-size:12px;color:var(--muted);padding:6px}
 
+  /* ---------- Gửi ảnh đã chọn cho LV TEAM ---------- */
+  .send .box{max-width:440px;text-align:left;max-height:calc(100vh - 40px);overflow:auto}
+  .send h3{text-align:center}
+  .send .lead{text-align:center}
+  .send label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+  .send input,.send textarea{width:100%;padding:12px 14px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;border-radius:2px}
+  .send textarea{min-height:80px;resize:vertical}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opts button{padding:10px 14px;border:1px solid rgba(255,255,255,.25);border-radius:99px;font-size:12px;letter-spacing:.04em}
+  .opts button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .send .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .sec-head .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.45);margin-left:8px}
+  @media(max-width:600px){.sec-head .btn.ghost{margin:12px 0 0}}
+
   .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 22px;font-size:12px;letter-spacing:.04em;opacity:0;transition:.35s;z-index:80;pointer-events:none;border-radius:99px;white-space:nowrap}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -245,6 +259,7 @@
     <h2 id="secTitle"></h2><p id="secCount"></p>
     <p class="hint" id="secHint" hidden></p>
     <button class="btn" id="secDl" hidden><svg><use href="#i-dl"/></svg><span></span></button>
+    <button class="btn ghost" id="secSend" hidden><svg><use href="#i-heart"/></svg><span>Gửi ảnh cho LV TEAM</span></button>
   </div>
   <div class="grid" id="grid"></div>
   <div class="films" id="films" hidden></div>
@@ -291,6 +306,36 @@
     <button class="btn" id="mBtn" hidden></button>
     <a class="link" id="mAlt" target="_blank" rel="noopener" hidden>Hoặc tải qua Google Drive</a>
     <button class="link" id="mClose">Đóng</button>
+  </div>
+</div>
+<div class="modal send" id="sendModal">
+  <div class="box">
+    <h3>Gửi ảnh cho LV TEAM</h3>
+    <p class="lead" id="sLead"></p>
+    <label>Bạn gửi để làm</label>
+    <div class="opts" id="sKind"><button data-v="snp">Làm SNP</button><button data-v="slide">Làm Slide</button></div>
+    <div id="sSnp" hidden>
+      <label>Số lượng hình SNP</label>
+      <div class="opts" id="sSo"><button data-v="10 hình SNP (SIMPLE)">10 hình</button><button data-v="20 hình SNP (CAT)">20 hình</button><button data-v="Trên 30 hình SNP (các gói cao cấp)">Trên 30 hình</button></div>
+      <p class="note">Nên chọn khoảng 40 ảnh cho 10 hình, 70 ảnh cho 20 hình, 100 ảnh cho trên 30 hình.</p>
+    </div>
+    <div id="sSlide" hidden>
+      <label>Loại slide</label>
+      <div class="opts" id="sLoai"><button data-v="ngang">Slide ngang chiếu tiệc</button><button data-v="doc">Slide dọc 60 giây</button></div>
+      <div id="sNgang" hidden>
+        <label>Thời lượng</label>
+        <div class="opts" id="sPhut"><button data-v="10 phút">10 phút</button><button data-v="15 phút">15 phút</button><button data-v="20 phút">20 phút</button><button data-v="30 phút">30 phút</button></div>
+        <p class="note">Nên chọn khoảng 120 ảnh cho 10 phút, 360 ảnh cho 30 phút. Ít hơn thì ảnh sẽ lặp lại.</p>
+      </div>
+      <p class="note" id="sDocNote" hidden>Nên chọn khoảng 20 đến 30 ảnh đẹp nhất.</p>
+    </div>
+    <label for="sTen">Tên cô dâu + chú rể</label>
+    <input id="sTen" type="text" autocomplete="off">
+    <label for="sNote">Lời nhắn (không bắt buộc)</label>
+    <textarea id="sNote" placeholder="Ví dụ: tấm em thích nhất, tấm muốn làm ảnh bìa, bài nhạc muốn dùng…"></textarea>
+    <button class="btn" id="sGo">Gửi</button>
+    <p class="note" id="sMsg"></p>
+    <button class="link" id="sClose">Đóng</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -541,6 +586,12 @@ function render() {
 
   tabs = D.sections.map((s, i) => ({key: "s" + i, name: s.name, items: s.items, groups: s.groups.length > 1 ? s.groups : null}));
   if (D.sections.length) tabs.push({key: "fav", name: "Yêu thích", fav: true});
+  // Link "Ảnh khách chọn" (khách bấm Gửi ảnh cho LV TEAM): mở ra là mục chỉ có đúng các ảnh khách gửi
+  const pickIds = P.pk ? unpackPick(P.pk) : P.pick;
+  if (pickIds && pickIds.length) {
+    const ps = new Set(pickIds), items = D.sections.flatMap(s => s.items).filter(it => ps.has(it[0]));
+    tabs.unshift({key: "pick", name: "Ảnh khách chọn" + (P.muc ? " · " + P.muc : ""), items, pick: true});
+  }
   if (D.films.length) tabs.push({key: "film", name: "Phim", films: D.films});
   tabs.forEach(t => {
     const b = document.createElement("button");
@@ -590,7 +641,7 @@ function select(key) {
   history.replaceState(null, "", SHORT ? (home ? location.pathname : "#" + cur.key) : "#" + code + (home ? "" : "~" + cur.key));
   $("secTitle").textContent = cur.name;
   $("films").innerHTML = ""; shown = 0; resetGrid();
-  $("secHint").hidden = $("secDl").hidden = true;
+  $("secHint").hidden = $("secDl").hidden = $("secSend").hidden = true;
   $("selBtn").hidden = !!cur.films;
   if (cur.films) {
     $("grid").hidden = true; $("films").hidden = false;
@@ -608,12 +659,19 @@ function select(key) {
   }
   $("grid").hidden = false; $("films").hidden = true;
   $("secCount").textContent = (grp ? grp.name + " · " : "") + (part ? part.name + " · " : "") + cur.items.length + " ảnh";
+  if (cur.pick) {
+    $("secHint").hidden = false;
+    $("secHint").textContent = `Ảnh khách đã chọn${P.muc ? " để làm " + P.muc : ""}${P.at ? ", gửi lúc " + P.at : ""}. Bấm nút bên dưới để tải hết về máy.`;
+    if (cur.items.length) { $("secDl").hidden = false; $("secDl").querySelector("span").textContent = `Tải ${cur.items.length} ảnh khách chọn`; }
+  }
   if (cur.fav) {
     $("secHint").hidden = false;
     if (cur.items.length) {
       $("secHint").textContent = "Những bức ảnh bạn đã thả tim. Bấm nút bên dưới để tải tất cả về máy với chất lượng gốc.";
       $("secDl").hidden = false;
       $("secDl").querySelector("span").textContent = `Tải ${cur.items.length} ảnh yêu thích`;
+      $("secSend").hidden = false;
+      $("secHint").textContent = "Những bức ảnh bạn đã thả tim. Tải tất cả về máy với chất lượng gốc, hoặc bấm Gửi ảnh cho LV TEAM để chọn làm SNP hay làm Slide, không cần tải về rồi gửi lại.";
     } else {
       $("secHint").innerHTML = "Chưa có ảnh nào. Khi xem album, bấm vào biểu tượng ♡ trên những bức ảnh bạn thích, ảnh sẽ được gom về đây để tải một lần.";
     }
@@ -621,6 +679,89 @@ function select(key) {
   more();
 }
 $("secDl").onclick = () => downloadMany(cur.items.slice());
+
+/* ---------- Gửi ảnh đã thả tim cho LV TEAM ----------
+   Điền giúp khách form SNP / form Slide sẵn có của LV TEAM: máy đọc form 5 phút/lần và tự làm.
+   Link Drive là thư mục album; danh sách ảnh khách chọn (tên file | id Drive) nằm cuối ô Lưu ý. */
+const FORMS = {
+  snp: {url: "https://docs.google.com/forms/d/e/1FAIpQLSdiYl96GI9hQ8JpZPRsNpL8ggf6z-XCbjqWopn0sgWVbUiL0g/formResponse",
+        ten: "entry.1392213349", so: "entry.1476165494", link: "entry.2007870724", note: "entry.1578776185"},
+  ngang: {url: "https://docs.google.com/forms/d/e/1FAIpQLSeK4m5YOVTk_DDqbbYCkavoHhFEySiEaiZEqwkPDVWTojN4VA/formResponse",
+          ten: "entry.1996874702", link: "entry.2120984385", note: "entry.1186056625", phut: "entry.175655184", oneLine: true},
+  doc: {url: "https://docs.google.com/forms/d/e/1FAIpQLSfsOnuRy20KA0TYdOATTmIIqsxm6pQydoLedt-tNro7cHf08g/formResponse",
+        ten: "entry.1374457793", link: "entry.523860291", note: "entry.950978731"},
+};
+// Danh sách ảnh khách chọn gói gọn thành dãy bit trên toàn bộ ảnh của album (xếp theo id) để link ngắn
+const allIdsSorted = () => D.sections.flatMap(s => s.items).map(it => it[0]).sort();
+function packPick(ids) {
+  const all = allIdsSorted(), want = new Set(ids), bytes = new Uint8Array(Math.ceil(all.length / 8));
+  all.forEach((id, i) => { if (want.has(id)) bytes[i >> 3] |= 1 << (i & 7); });
+  let b = ""; bytes.forEach(x => b += String.fromCharCode(x));
+  return {n: all.length, b: btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")};
+}
+function unpackPick(pk) {
+  const all = allIdsSorted();
+  if (pk.n !== all.length) toast("Album đã thêm hoặc bớt ảnh sau khi khách chọn, danh sách có thể lệch");
+  const raw = atob(pk.b.replace(/-/g, "+").replace(/_/g, "/")), out = [];
+  for (let i = 0; i < Math.min(all.length, raw.length * 8); i++) if (raw.charCodeAt(i >> 3) & (1 << (i & 7))) out.push(all[i]);
+  return out;
+}
+const KIND_NAME = {snp: "SNP", ngang: "Slide ngang", doc: "Slide dọc 60 giây"};
+const SEND = {kind: "", so: "", loai: "", phut: ""};
+const SKEY = "lv-sent-" + (P && P.f);
+function pick(id, key) {
+  $(id).querySelectorAll("button").forEach(b => b.onclick = () => {
+    SEND[key] = b.dataset.v;
+    $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    if (key === "kind") { $("sSnp").hidden = SEND.kind !== "snp"; $("sSlide").hidden = SEND.kind !== "slide"; }
+    if (key === "loai") { $("sNgang").hidden = SEND.loai !== "ngang"; $("sDocNote").hidden = SEND.loai !== "doc"; }
+  });
+}
+pick("sKind", "kind"); pick("sSo", "so"); pick("sLoai", "loai"); pick("sPhut", "phut");
+$("secSend").onclick = () => {
+  const n = favs.size;
+  $("sLead").textContent = `${n} ảnh bạn đã thả tim sẽ được gửi thẳng cho LV TEAM, không cần tải về.`;
+  if (!$("sTen").value) $("sTen").value = ((P && P.t) || "").replace(/\s*&\s*/g, " - ");
+  let sent = []; try { sent = JSON.parse(localStorage.getItem(SKEY) || "[]"); } catch (e) {}
+  $("sMsg").textContent = sent.length ? "Đã gửi trước đó: " + sent.map(x => `${KIND_NAME[x.k] || x.k} ${x.n} ảnh lúc ${x.at}`).join("; ") + ". Muốn đổi ảnh thì nhắn LV TEAM giúp nhé." : "";
+  $("sGo").disabled = false; $("sGo").textContent = "Gửi";
+  $("sendModal").classList.add("open");
+};
+$("sClose").onclick = () => $("sendModal").classList.remove("open");
+$("sGo").onclick = async () => {
+  const kind = SEND.kind === "slide" ? SEND.loai : SEND.kind, ten = $("sTen").value.trim(), F = FORMS[kind];
+  if (SEND.kind === "slide" && !SEND.loai) return toast("Chọn slide ngang hay slide dọc giúp mình nhé");
+  if (!F) return toast("Chọn làm SNP hay làm Slide giúp mình nhé");
+  if (kind === "ngang" && !SEND.phut) return toast("Chọn thời lượng slide");
+  if (!ten) return toast("Điền tên cô dâu + chú rể giúp mình nhé");
+  if (SEND.kind === "snp" && !SEND.so) return toast("Chọn số lượng hình SNP");
+  const items = D.sections.flatMap(s => s.items).filter(it => favs.has(it[0]));
+  if (items.length < 6) return toast("Chọn ít nhất 6 ảnh nhé");
+  const page = location.origin + location.pathname;
+  const at = new Date().toLocaleString("vi");
+  const pickLink = location.origin + "/g/#" + LVDrive.encode({f: P.f, t: P.t, d: P.d, c: P.c, pk: packPick(items.map(it => it[0])), muc: KIND_NAME[kind], at});
+  const note = [$("sNote").value.trim(), "---",
+    `Gửi từ trang album ${page}`,
+    `Xem và tải ảnh khách chọn: ${pickLink}`,
+    `ẢNH KHÁCH CHỌN (${items.length} ảnh), chỉ dùng các ảnh này. Mỗi dòng: tên file | id Drive`,
+    ...items.map(it => `${it[1]} | ${it[0]}`)].filter((x, i) => i || x).join(F.oneLine ? " ; " : "\n");
+  const f = new URLSearchParams();
+  f.append(F.ten, ten); f.append(F.link, "https://drive.google.com/drive/folders/" + P.f); f.append(F.note, note);
+  if (kind === "snp") f.append(F.so, SEND.so);
+  else if (kind === "ngang") f.append(F.phut, SEND.phut);
+  $("sGo").disabled = true; $("sGo").textContent = "Đang gửi…";
+  try {
+    await fetch(F.url, {method: "POST", mode: "no-cors", body: f});
+    let sent = []; try { sent = JSON.parse(localStorage.getItem(SKEY) || "[]"); } catch (e) {}
+    sent.push({k: kind, n: items.length, at});
+    try { localStorage.setItem(SKEY, JSON.stringify(sent)); } catch (e) {}
+    $("sGo").textContent = "Đã gửi ✓";
+    $("sMsg").textContent = `LV TEAM đã nhận ${items.length} ảnh để làm ${KIND_NAME[kind]}. Làm xong LV TEAM sẽ gửi bạn nhé.`;
+  } catch (e) {
+    $("sGo").disabled = false; $("sGo").textContent = "Gửi lại";
+    $("sMsg").textContent = "Chưa gửi được, kiểm tra mạng rồi bấm Gửi lại giúp mình nhé.";
+  }
+};
 
 /* Lưới ảnh: mỗi ảnh mới được đặt vào cột đang thấp nhất, nên ảnh đã hiện không bao giờ bị dời chỗ
    khi tải thêm, và thứ tự đọc từ trái sang phải, trên xuống dưới luôn đúng giờ chụp. */
