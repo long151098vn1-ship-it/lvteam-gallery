@@ -331,7 +331,7 @@
     </div>
     <div id="sSlide" hidden>
       <label>Loại slide</label>
-      <div class="opts" id="sLoai"><button data-v="ngang">Slide ngang chiếu tiệc</button><button data-v="doc">Slide dọc 60 giây</button></div>
+      <div class="opts" id="sLoai"><button data-v="ngang">Slide Ngang Dài</button><button data-v="doc">Slide dọc 60 giây</button></div>
       <div id="sNgang" hidden>
         <label>Thời lượng</label>
         <div class="opts" id="sPhut"><button data-v="10 phút">10 phút</button><button data-v="15 phút">15 phút</button><button data-v="20 phút">20 phút</button><button data-v="30 phút">30 phút</button></div>
@@ -346,7 +346,8 @@
     <label for="sTen">Tên cô dâu + chú rể</label>
     <input id="sTen" type="text" autocomplete="off">
     <label for="sNote">Lời nhắn (không bắt buộc)</label>
-    <textarea id="sNote" placeholder="Ví dụ: tấm em thích nhất, tấm muốn làm ảnh bìa, bài nhạc muốn dùng…"></textarea>
+    <p class="note" style="margin:0 0 10px">Có điều gì cần dặn dò tụi mình lưu ý thì bạn viết ở dưới nhé.</p>
+    <textarea id="sNote"></textarea>
     <button class="btn" id="sGo">Gửi</button>
     <p class="note" id="sMsg"></p>
     <button class="link" id="sClose">Đóng</button>
@@ -721,7 +722,7 @@ function unpackPick(pk) {
   for (let i = 0; i < Math.min(all.length, raw.length * 8); i++) if (raw.charCodeAt(i >> 3) & (1 << (i & 7))) out.push(all[i]);
   return out;
 }
-const KIND_NAME = {snp: "SNP", ngang: "Slide ngang", doc: "Slide dọc 60 giây"};
+const KIND_NAME = {snp: "SNP", ngang: "Slide Ngang Dài", doc: "Slide dọc 60 giây"};
 const SEND = {kind: "", so: "", loai: "", phut: ""};
 const SKEY = "lv-sent-" + (P && P.f);
 function pick(id, key) {
