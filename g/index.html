@@ -196,6 +196,8 @@
   .pk button.on{outline:2px solid var(--ink);outline-offset:-2px}
   .pk button.on::after{content:"✓";position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;line-height:20px;text-align:center}
   .pk em{position:absolute;left:4px;bottom:4px;font-style:normal;font-size:9px;letter-spacing:.02em;padding:2px 5px;border-radius:2px;background:rgba(0,0,0,.72);color:#fff}
+  .pk.bia button.on::after{content:"BÌA";width:auto;height:auto;padding:0 8px;border-radius:99px;font-size:10px;letter-spacing:.06em}
+  .ph .bia-tag{position:absolute;left:10px;bottom:10px;padding:5px 12px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:11px;letter-spacing:.08em}
   .send .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
   .sec-head .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.45);margin-left:8px}
   @media(max-width:600px){.sec-head .btn.ghost{margin:12px 0 0}}
@@ -343,12 +345,18 @@
       <label>Kích thước Photobook</label>
       <div class="opts" id="sCo"><button data-v="20x30 (dọc)">20x30 dọc</button><button data-v="20x30 (ngang)">20x30 ngang</button><button data-v="30x30 (vuông)">30x30 vuông</button></div>
       <label>Số trang</label>
-      <div class="opts" id="sTrang"><button data-v="20 trang">20 trang</button><button data-v="30 trang">30 trang</button><button data-v="40 trang">40 trang</button></div>
+      <div class="opts" id="sTrang"><button data-v="20 trang">20 trang</button><button data-v="30 trang">30 trang</button><button data-v="40 trang">40 trang</button><button data-v="Khác">Khác (ghi số trang ở dưới)</button></div>
+      <div id="sKhac" hidden><label for="sSoTrang">Bạn muốn bao nhiêu trang?</label><input id="sSoTrang" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Ghi số trang, ví dụ 50"></div>
       <p class="note">Nên chọn khoảng 45 ảnh cho 20 trang, 70 ảnh cho 30 trang, 90 ảnh cho 40 trang.</p>
     </div>
     <div id="sPick" hidden>
       <div class="pk-head"><b id="pkCount"></b><button id="pkAll">Chọn tất cả</button></div>
       <div class="pk" id="pkGrid"></div>
+    </div>
+    <div id="sBia" hidden>
+      <div class="pk-head"><b id="biaHead"></b><button id="biaBo">Bỏ chọn</button></div>
+      <p class="note" style="margin:0 0 10px">Bấm vào 1 ảnh bạn muốn làm bìa. Không chọn thì LV TEAM chọn giúp.</p>
+      <div class="pk bia" id="biaGrid"></div>
     </div>
     <label for="sTen">Tên cô dâu + chú rể</label>
     <input id="sTen" type="text" autocomplete="off">
@@ -613,6 +621,7 @@ function render() {
   const pickIds = P.pk ? unpackPick(P.pk) : P.pick;
   if (pickIds && pickIds.length) {
     const ps = new Set(pickIds), items = D.sections.flatMap(s => s.items).filter(it => ps.has(it[0]));
+    if (P.bia) items.sort((a, b) => (b[0] === P.bia) - (a[0] === P.bia));   // ảnh bìa khách chọn nằm đầu
     tabs.unshift({key: "pick", name: "Ảnh khách chọn" + (P.muc ? " · " + P.muc : ""), items, pick: true});
   }
   if (D.films.length) tabs.push({key: "film", name: "Phim", films: D.films});
@@ -715,7 +724,7 @@ const FORMS = {
         ten: "entry.1374457793", link: "entry.523860291", note: "entry.950978731"},
   // Form album có 2 trang (Làm mới / Sửa): phải gửi kèm loai + pageHistory "0,1" thì Google mới nhận
   album: {url: "https://docs.google.com/forms/d/e/1FAIpQLSdrDb3jciPD0r6-CV8MLdg6_YR3w_cohD1ywwOmCEaFy2ASGw/formResponse",
-          ten: "entry.1511033365", loai: "entry.608476240", co: "entry.1635357038", trang: "entry.2070948717", link: "entry.1293972738", note: "entry.1014230551"},
+          ten: "entry.1511033365", loai: "entry.608476240", co: "entry.1635357038", trang: "entry.2070948717", bia: "entry.967887258", link: "entry.1293972738", note: "entry.1014230551"},
 };
 // Danh sách ảnh khách chọn gói gọn thành dãy bit trên toàn bộ ảnh của album (xếp theo id) để link ngắn
 const allIdsSorted = () => D.sections.flatMap(s => s.items).map(it => it[0]).sort();
@@ -740,6 +749,7 @@ function pick(id, key) {
     SEND[key] = b.dataset.v;
     $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
     if (key === "kind") { $("sSnp").hidden = SEND.kind !== "snp"; $("sSlide").hidden = SEND.kind !== "slide"; $("sAlbum").hidden = SEND.kind !== "album"; }
+    if (key === "trang") $("sKhac").hidden = SEND.trang !== "Khác";
     if (key === "loai") { $("sNgang").hidden = SEND.loai !== "ngang"; $("sDocNote").hidden = SEND.loai !== "doc"; }
     if (key === "kind" || key === "loai") { $("sGo").disabled = false; $("sMsg").textContent = ""; renderPick(); }
   });
@@ -756,8 +766,30 @@ function pickCount() {
   const k = sendKind(), n = k ? chosenFor(k).length : 0, all = favs.size;
   if (k) $("pkCount").textContent = `Chọn ảnh làm ${KIND_NAME[k]}: ${n}/${all}`;
   $("pkAll").textContent = n === all ? "Bỏ chọn hết" : "Chọn tất cả";
+  renderBia(k);
   if (!$("sGo").disabled) $("sGo").textContent = k && n ? `Gửi ${n} ảnh làm ${KIND_NAME[k]}` : "Gửi";
 }
+// Ảnh bìa Photobook: chọn 1 trong các ảnh đã tick làm Photobook
+const biaItem = () => chosenFor("album").find(it => it[0] === picks.bia);
+let biaKey = "";
+function renderBia(k) {
+  const items = k === "album" ? chosenFor("album") : [], b0 = items.find(it => it[0] === picks.bia);
+  $("sBia").hidden = !items.length;
+  $("biaHead").textContent = "Ảnh bìa: " + (b0 ? "đã chọn" : "chưa chọn"); $("biaBo").hidden = !b0;
+  const key = items.map(it => it[0]).join() + "|" + (b0 ? b0[0] : "");
+  if (key === biaKey) return;
+  biaKey = key;
+  const g = $("biaGrid"), y = g.scrollTop; g.innerHTML = "";
+  items.forEach(it => {
+    const b = document.createElement("button"), im = document.createElement("img");
+    im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.alt = it[1]; im.src = thumb(it[0], 240); b.appendChild(im);
+    b.classList.toggle("on", it[0] === picks.bia);
+    b.onclick = () => { picks.bia = picks.bia === it[0] ? "" : it[0]; setPick("album", picks.album); };
+    g.appendChild(b);
+  });
+  g.scrollTop = y;
+}
+$("biaBo").onclick = () => { picks.bia = ""; setPick("album", picks.album); };
 function renderPick() {
   const k = sendKind(), g = $("pkGrid");
   $("sPick").hidden = !k; g.innerHTML = "";
@@ -799,21 +831,25 @@ $("sGo").onclick = async () => {
   if (SEND.kind === "snp" && !SEND.so) return toast("Chọn số lượng hình SNP");
   if (kind === "album" && !SEND.co) return toast("Chọn kích thước Photobook");
   if (kind === "album" && !SEND.trang) return toast("Chọn số trang Photobook");
+  const soTrang = SEND.trang === "Khác" ? parseInt($("sSoTrang").value, 10) || 0 : 0;
+  if (kind === "album" && SEND.trang === "Khác" && (soTrang < 10 || soTrang % 2)) return toast("Ghi số trang giúp mình nhé, số chẵn từ 10 trở lên");
   const items = chosenFor(kind);
   if (items.length < MIN_PICK[kind]) return toast(`Chọn ít nhất ${MIN_PICK[kind]} ảnh làm ${KIND_NAME[kind]} nhé`);
+  const bia = kind === "album" ? biaItem() : null;
   const page = location.origin + location.pathname;
   const at = new Date().toLocaleString("vi");
-  const pickLink = location.origin + "/g/#" + LVDrive.encode({f: P.f, t: P.t, d: P.d, c: P.c, pk: packPick(items.map(it => it[0])), muc: KIND_NAME[kind], at});
+  const pickLink = location.origin + "/g/#" + LVDrive.encode({f: P.f, t: P.t, d: P.d, c: P.c, pk: packPick(items.map(it => it[0])), muc: KIND_NAME[kind], at, ...(bia ? {bia: bia[0]} : {})});
   const note = [$("sNote").value.trim(), "---",
     `Gửi từ trang album ${page}`,
     `Xem và tải ảnh khách chọn: ${pickLink}`,
+    ...(kind === "album" ? [`Photobook: ${SEND.co} · ${soTrang ? soTrang + " trang" : SEND.trang}`, `Ảnh bìa: ${bia ? bia[1] + " | " + bia[0] : "khách không chọn, LV TEAM chọn giúp"}`] : []),
     `ẢNH KHÁCH CHỌN (${items.length} ảnh), chỉ dùng các ảnh này. Mỗi dòng: tên file | id Drive`,
     ...items.map(it => `${it[1]} | ${it[0]}`)].filter((x, i) => i || x).join(F.oneLine ? " ; " : "\n");
   const f = new URLSearchParams();
   f.append(F.ten, ten); f.append(F.link, "https://drive.google.com/drive/folders/" + P.f); f.append(F.note, note);
   if (kind === "snp") f.append(F.so, SEND.so);
   else if (kind === "ngang") f.append(F.phut, SEND.phut);
-  else if (kind === "album") { f.append(F.loai, "Làm album mới"); f.append(F.co, SEND.co); f.append(F.trang, SEND.trang); f.append("pageHistory", "0,1"); }
+  else if (kind === "album") { f.append(F.loai, "Làm album mới"); f.append(F.co, SEND.co); f.append(F.trang, SEND.trang); if (bia) f.append(F.bia, bia[1]); f.append("pageHistory", "0,1"); }
   $("sGo").disabled = true; $("sGo").textContent = "Đang gửi…";
   try {
     await fetch(F.url, {method: "POST", mode: "no-cors", body: f});
@@ -868,6 +904,7 @@ function tile(i) {
   img.onload = () => img.classList.add("ok");
   a.appendChild(img);
   a.insertAdjacentHTML("beforeend", `<span class="tick"><svg><use href="#i-check"/></svg></span><button class="heart${favs.has(id) ? " on" : ""}" title="Thả tim">${HEART}</button><button class="phdl" title="Tải ảnh gốc"><svg><use href="#i-dl"/></svg></button><span class="fname"></span>`);
+  if (P.bia === id && cur.pick) { const t = document.createElement("span"); t.className = "bia-tag"; t.textContent = "ẢNH BÌA"; a.appendChild(t); }
   a.querySelector(".fname").textContent = name;
   a.querySelector(".phdl").onclick = e => { e.preventDefault(); e.stopPropagation(); downloadMany([cur.items[i]]); };
   a.querySelector(".heart").onclick = e => { e.preventDefault(); e.stopPropagation(); toggleFav(id); };
