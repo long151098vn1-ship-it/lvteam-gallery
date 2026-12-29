@@ -323,7 +323,7 @@
     <h3>Gửi ảnh cho LV TEAM</h3>
     <p class="lead" id="sLead"></p>
     <label>Bạn gửi để làm</label>
-    <div class="opts" id="sKind"><button data-v="snp">Làm SNP</button><button data-v="slide">Làm Slide</button></div>
+    <div class="opts" id="sKind"><button data-v="snp">Làm SNP</button><button data-v="slide">Làm Slide</button><button data-v="album">Làm Photobook</button></div>
     <div id="sSnp" hidden>
       <label>Số lượng hình SNP</label>
       <div class="opts" id="sSo"><button data-v="10 hình SNP (SIMPLE)">10 hình</button><button data-v="20 hình SNP (CAT)">20 hình</button><button data-v="Trên 30 hình SNP (các gói cao cấp)">Trên 30 hình</button></div>
@@ -338,6 +338,13 @@
         <p class="note">Nên chọn khoảng 120 ảnh cho 10 phút, 360 ảnh cho 30 phút. Ít hơn thì ảnh sẽ lặp lại.</p>
       </div>
       <p class="note" id="sDocNote" hidden>Nên chọn khoảng 20 đến 30 ảnh đẹp nhất.</p>
+    </div>
+    <div id="sAlbum" hidden>
+      <label>Kích thước Photobook</label>
+      <div class="opts" id="sCo"><button data-v="20x30 (dọc)">20x30 dọc</button><button data-v="20x30 (ngang)">20x30 ngang</button><button data-v="30x30 (vuông)">30x30 vuông</button></div>
+      <label>Số trang</label>
+      <div class="opts" id="sTrang"><button data-v="20 trang">20 trang</button><button data-v="30 trang">30 trang</button><button data-v="40 trang">40 trang</button></div>
+      <p class="note">Nên chọn khoảng 45 ảnh cho 20 trang, 70 ảnh cho 30 trang, 90 ảnh cho 40 trang.</p>
     </div>
     <div id="sPick" hidden>
       <div class="pk-head"><b id="pkCount"></b><button id="pkAll">Chọn tất cả</button></div>
@@ -706,6 +713,9 @@ const FORMS = {
           ten: "entry.1996874702", link: "entry.2120984385", note: "entry.1186056625", phut: "entry.175655184", oneLine: true},
   doc: {url: "https://docs.google.com/forms/d/e/1FAIpQLSfsOnuRy20KA0TYdOATTmIIqsxm6pQydoLedt-tNro7cHf08g/formResponse",
         ten: "entry.1374457793", link: "entry.523860291", note: "entry.950978731"},
+  // Form album có 2 trang (Làm mới / Sửa): phải gửi kèm loai + pageHistory "0,1" thì Google mới nhận
+  album: {url: "https://docs.google.com/forms/d/e/1FAIpQLSdrDb3jciPD0r6-CV8MLdg6_YR3w_cohD1ywwOmCEaFy2ASGw/formResponse",
+          ten: "entry.1511033365", loai: "entry.608476240", co: "entry.1635357038", trang: "entry.2070948717", link: "entry.1293972738", note: "entry.1014230551"},
 };
 // Danh sách ảnh khách chọn gói gọn thành dãy bit trên toàn bộ ảnh của album (xếp theo id) để link ngắn
 const allIdsSorted = () => D.sections.flatMap(s => s.items).map(it => it[0]).sort();
@@ -722,20 +732,20 @@ function unpackPick(pk) {
   for (let i = 0; i < Math.min(all.length, raw.length * 8); i++) if (raw.charCodeAt(i >> 3) & (1 << (i & 7))) out.push(all[i]);
   return out;
 }
-const KIND_NAME = {snp: "SNP", ngang: "Slide Ngang Dài", doc: "Slide dọc 60 giây"};
-const SEND = {kind: "", so: "", loai: "", phut: ""};
+const KIND_NAME = {snp: "SNP", ngang: "Slide Ngang Dài", doc: "Slide dọc 60 giây", album: "Photobook"};
+const SEND = {kind: "", so: "", loai: "", phut: "", co: "", trang: ""};
 const SKEY = "lv-sent-" + (P && P.f);
 function pick(id, key) {
   $(id).querySelectorAll("button").forEach(b => b.onclick = () => {
     SEND[key] = b.dataset.v;
     $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-    if (key === "kind") { $("sSnp").hidden = SEND.kind !== "snp"; $("sSlide").hidden = SEND.kind !== "slide"; }
+    if (key === "kind") { $("sSnp").hidden = SEND.kind !== "snp"; $("sSlide").hidden = SEND.kind !== "slide"; $("sAlbum").hidden = SEND.kind !== "album"; }
     if (key === "loai") { $("sNgang").hidden = SEND.loai !== "ngang"; $("sDocNote").hidden = SEND.loai !== "doc"; }
     if (key === "kind" || key === "loai") { $("sGo").disabled = false; $("sMsg").textContent = ""; renderPick(); }
   });
 }
-// Thả tim chỉ là "thích". Mỗi loại (SNP, slide ngang, slide dọc) có danh sách tick riêng, một ảnh nằm ở nhiều loại được.
-const MIN_PICK = {snp: 6, ngang: 10, doc: 8};
+// Thả tim chỉ là "thích". Mỗi loại (SNP, slide ngang, slide dọc, album) có danh sách tick riêng, một ảnh nằm ở nhiều loại được.
+const MIN_PICK = {snp: 6, ngang: 10, doc: 8, album: 20};
 const PKEY = "lv-pick-" + (P && P.f);
 let picks = {}; try { picks = JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (e) {}
 const sendKind = () => SEND.kind === "slide" ? SEND.loai : SEND.kind;
@@ -756,7 +766,7 @@ function renderPick() {
     favItems().forEach(it => {
       const b = document.createElement("button"), im = document.createElement("img");
       im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.alt = it[1]; im.src = thumb(it[0], 240); b.appendChild(im);
-      const other = Object.keys(KIND_NAME).filter(x => x !== k && (picks[x] || []).includes(it[0])).map(x => x === "snp" ? "SNP" : "Slide");
+      const other = Object.keys(KIND_NAME).filter(x => x !== k && (picks[x] || []).includes(it[0])).map(x => ({snp: "SNP", album: "Photobook"})[x] || "Slide");
       if (other.length) { const t = document.createElement("em"); t.textContent = [...new Set(other)].join(" + "); b.appendChild(t); }
       b.classList.toggle("on", on.has(it[0]));
       b.onclick = () => {
@@ -769,7 +779,7 @@ function renderPick() {
   pickCount();
 }
 $("pkAll").onclick = () => { const k = sendKind(); setPick(k, chosenFor(k).length === favs.size ? [] : favItems().map(it => it[0])); renderPick(); };
-pick("sKind", "kind"); pick("sSo", "so"); pick("sLoai", "loai"); pick("sPhut", "phut");
+pick("sKind", "kind"); pick("sSo", "so"); pick("sLoai", "loai"); pick("sPhut", "phut"); pick("sCo", "co"); pick("sTrang", "trang");
 $("secSend").onclick = () => {
   const n = favs.size;
   $("sLead").textContent = `Bạn đã thả tim ${n} ảnh. Chọn loại muốn làm, rồi bấm vào những ảnh dùng cho loại đó.`;
@@ -783,10 +793,12 @@ $("sClose").onclick = () => $("sendModal").classList.remove("open");
 $("sGo").onclick = async () => {
   const kind = SEND.kind === "slide" ? SEND.loai : SEND.kind, ten = $("sTen").value.trim(), F = FORMS[kind];
   if (SEND.kind === "slide" && !SEND.loai) return toast("Chọn slide ngang hay slide dọc giúp mình nhé");
-  if (!F) return toast("Chọn làm SNP hay làm Slide giúp mình nhé");
+  if (!F) return toast("Chọn làm SNP, Slide hay Photobook giúp mình nhé");
   if (kind === "ngang" && !SEND.phut) return toast("Chọn thời lượng slide");
   if (!ten) return toast("Điền tên cô dâu + chú rể giúp mình nhé");
   if (SEND.kind === "snp" && !SEND.so) return toast("Chọn số lượng hình SNP");
+  if (kind === "album" && !SEND.co) return toast("Chọn kích thước Photobook");
+  if (kind === "album" && !SEND.trang) return toast("Chọn số trang Photobook");
   const items = chosenFor(kind);
   if (items.length < MIN_PICK[kind]) return toast(`Chọn ít nhất ${MIN_PICK[kind]} ảnh làm ${KIND_NAME[kind]} nhé`);
   const page = location.origin + location.pathname;
@@ -801,6 +813,7 @@ $("sGo").onclick = async () => {
   f.append(F.ten, ten); f.append(F.link, "https://drive.google.com/drive/folders/" + P.f); f.append(F.note, note);
   if (kind === "snp") f.append(F.so, SEND.so);
   else if (kind === "ngang") f.append(F.phut, SEND.phut);
+  else if (kind === "album") { f.append(F.loai, "Làm album mới"); f.append(F.co, SEND.co); f.append(F.trang, SEND.trang); f.append("pageHistory", "0,1"); }
   $("sGo").disabled = true; $("sGo").textContent = "Đang gửi…";
   try {
     await fetch(F.url, {method: "POST", mode: "no-cors", body: f});
