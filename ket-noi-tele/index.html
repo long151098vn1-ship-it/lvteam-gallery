@@ -19,7 +19,7 @@ hr{border:0;border-top:1px solid #27372c;margin:2.4em 0}
 .top{color:var(--mu);font-size:.9rem}
 .foot{margin-top:50px;color:var(--mu);font-size:.85rem;text-align:center}
 </style></head><body><div class="wrap">
-<div class="top">LV TEAM · Tài liệu nội bộ · 29/12/2026</div>
+<div class="top">LV TEAM · Tài liệu nội bộ · 30/12/2026</div>
 <h1>Nối Claude với bot Telegram — làm từ đầu cần những gì</h1>
 <p>Gói này để dựng lại y như LV TEAM đang chạy (nhắn Telegram là Claude trên máy Mac làm việc rồi trả lời).</p>
 <p>Viết cho người không rành máy tính. Làm lần lượt từ bước 1.</p>
@@ -90,6 +90,8 @@ cd &quot;/Volumes/SanDisk 2TB/Project Claude - Orca&quot; &amp;&amp; claude --ch
 <p>Các việc báo tự động (cảnh báo ổ cứng, nhắc deadline, thấy link mới thì báo) chạy bằng launchd,</p>
 <p>script để ở <code>~/Library/Application Support/lvteam-tele/</code> (launchd không đọc được ổ rời).</p>
 <p>Sửa script trên ổ SanDisk xong <strong>phải chép đè sang thư mục đó</strong>.</p>
+<p><strong>Nên có 1 việc canh bot:</strong> cứ 1 phút kiểm phiên bot còn sống không, tắt là tự mở lại và báo 1 tin</p>
+<p>(bên mình là <code>vn.lvteam.canh-bot</code>, script <code>canh-bao-may/canh-bot.py</code>). Nhờ vậy tin nhắn không nằm chờ.</p>
 <p>Xem việc đang bật: <code>launchctl list | grep vn.lvteam</code></p>
 <p>Tắt một việc: <code>launchctl bootout gui/$(id -u)/&lt;tên việc&gt;</code></p>
 <hr>
@@ -97,7 +99,7 @@ cd &quot;/Volumes/SanDisk 2TB/Project Claude - Orca&quot; &amp;&amp; claude --ch
 <ol>
 <li>Máy Mac còn bật? Cửa sổ Terminal phiên bot còn mở?</li>
 <li>Chạy: <code>ps -eo pid,command | grep &quot;claude --channels&quot; | grep -v grep</code> — không có dòng nào là bot tắt.</li>
-<li>Mở lại bằng <code>MỞ LẠI BOT TELE.command</code>, rồi nhắn 1 tin trong nhóm.</li>
+<li>Mở lại bằng <code>MỞ LẠI BOT TELE.command</code>, rồi nhắn 1 tin trong nhóm (có việc canh bot thì máy tự mở trong 1 phút).</li>
 <li>Vẫn im: xem <code>nhat-ky.log</code> trong <code>~/Library/Application Support/lvteam-tele/</code>.</li>
 </ol>
 <p><strong>Lỗi hay gặp</strong></p>
