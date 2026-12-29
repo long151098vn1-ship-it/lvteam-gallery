@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nối Claude với bot Telegram — LV TEAM</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1913;--card:#142019;--gold:#c9a96a;--tx:#e8e6e0;--mu:#9bab9f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Be Vietnam Pro',system-ui,sans-serif;line-height:1.75;font-size:17px}
+.wrap{max-width:780px;margin:0 auto;padding:40px 20px 80px}
+h1{font-family:'Playfair Display',serif;color:var(--gold);font-size:2rem;margin:.2em 0 .1em}
+h2{font-family:'Playfair Display',serif;color:var(--gold);font-size:1.35rem;margin:2.2em 0 .5em;border-bottom:1px solid #27372c;padding-bottom:.3em}
+h3{color:#e3d2ab;font-size:1.08rem;margin:1.6em 0 .4em}
+p,li{color:var(--tx)}
+ul,ol{padding-left:1.3em} li{margin:.35em 0}
+code{background:#1b2a21;color:#e3d2ab;padding:.12em .4em;border-radius:5px;font-size:.92em}
+pre{background:#0a120d;border:1px solid #27372c;border-left:3px solid var(--gold);padding:14px 16px;border-radius:8px;overflow-x:auto;color:#d9e5dc;font-size:.9em}
+blockquote{border-left:3px solid var(--gold);background:var(--card);margin:1em 0;padding:.6em 1em;color:var(--mu)}
+hr{border:0;border-top:1px solid #27372c;margin:2.4em 0}
+.top{color:var(--mu);font-size:.9rem}
+.foot{margin-top:50px;color:var(--mu);font-size:.85rem;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top">LV TEAM · Tài liệu nội bộ · 29/12/2026</div>
+<h1>Nối Claude với bot Telegram — làm từ đầu cần những gì</h1>
+<p>Gói này để dựng lại y như LV TEAM đang chạy (nhắn Telegram là Claude trên máy Mac làm việc rồi trả lời).</p>
+<p>Viết cho người không rành máy tính. Làm lần lượt từ bước 1.</p>
+<hr>
+<h2>Cần có sẵn</h2>
+<ul>
+<li>1 máy Mac luôn bật (nhà mình là Mac mini) — máy tắt là bot im.</li>
+<li>Claude Code đã cài trên máy đó.</li>
+<li>1 tài khoản Telegram.</li>
+<li>Mạng ổn định.</li>
+</ul>
+<hr>
+<h2>Bước 1. Tạo con bot trên Telegram (5 phút)</h2>
+<ol>
+<li>Mở Telegram, tìm <strong>@BotFather</strong>.</li>
+<li>Gõ <code>/newbot</code> → đặt tên hiển thị (vd <em>LV Team Trợ Lý</em>) → đặt username kết thúc bằng <code>bot</code> (vd <code>longvu1510bot</code>).</li>
+<li>BotFather trả về một <strong>token</strong> dạng <code>12345678:AAE...</code>. <strong>Giữ kín</strong>, đừng dán vào chat nhóm. Lỡ lộ thì <code>/revoke</code> ở BotFather rồi lấy token mới.</li>
+</ol>
+<h2>Bước 2. Tạo nhóm và các mục (tab)</h2>
+<ol>
+<li>Tạo 1 nhóm mới, mời con bot vào, cho bot làm <strong>quản trị viên</strong> (bật thêm quyền <em>Quản lý chủ đề</em> để sau này đổi tên mục bằng máy).</li>
+<li>Vào cài đặt nhóm, bật <strong>Chủ đề (Topics)</strong> → tạo mỗi việc một mục: Làm việc, Làm video, Chạy ads, BC deadline, Khách, Ý tưởng, Cảnh báo, Trò chuyện…</li>
+<li>Mẹo: <strong>không để icon trong tên mục</strong>, tên ngắn (BC thay cho Báo Cáo).</li>
+</ol>
+<h2>Bước 3. Nhập token cho Claude</h2>
+<p>Trên máy Mac, mở Terminal và chạy Claude, rồi gõ:</p>
+<pre>
+/telegram:configure
+</pre>
+<p>Dán token vào. Nó lưu ở <code>~/.claude/channels/telegram/.env</code> (file riêng, không đưa cho ai).</p>
+<h2>Bước 4. Cho phép ai được sai bot</h2>
+<pre>
+/telegram:access
+</pre>
+<ul>
+<li>Thêm <strong>ID tài khoản Telegram của mình</strong> và <strong>ID nhóm</strong> vào danh sách cho phép.</li>
+<li>Chỉ người trong danh sách mới sai được bot; người lạ nhắn thì bot không nghe.</li>
+<li>Lưu ở <code>~/.claude/channels/telegram/access.json</code>.</li>
+</ul>
+<h2>Bước 5. Mở phiên bot</h2>
+<p>Mở Terminal, chạy đúng 1 dòng (thay đường dẫn bằng thư mục dự án của mình):</p>
+<pre>
+cd &quot;/Volumes/SanDisk 2TB/Project Claude - Orca&quot; &amp;&amp; claude --channels plugin:telegram@claude-plugins-official
+</pre>
+<ul>
+<li>Cửa sổ Terminal này phải <strong>để yên, đừng tắt</strong> — tắt là bot im.</li>
+<li>Mở xong nhắn thử 1 tin trong nhóm, bot trả lời là xong.</li>
+<li>Lần sau mở nhanh bằng file <code>MỞ LẠI BOT TELE.command</code> (bấm đúp).</li>
+</ul>
+<h2>Bước 6. Dạy cách trả lời (quan trọng nhất)</h2>
+<p>Mở file <code>~/.claude/CLAUDE.md</code>, viết rõ:</p>
+<ul>
+<li>Trả lời <strong>ngắn, tiếng Việt, mỗi dòng 1 emoji</strong>, không thuật ngữ.</li>
+<li>Trong nhóm <strong>luôn reply vào tin vừa nhận</strong> (không thì tin rơi sang mục khác).</li>
+<li><strong>Mỗi mục là một cuộc trò chuyện riêng</strong>: chỉ dùng dữ liệu của mục đó.</li>
+<li>Mục nào gọi skill nào (vd mục Album → skill làm album).</li>
+<li>Việc lâu: gửi &quot;⏳ Đang làm…&quot; ngay, xong gửi tin mới &quot;✅ Xong&quot;.</li>
+</ul>
+<p>⚠️ Phiên bot chỉ đọc file này <strong>lúc mở</strong>. Sửa xong phải mở lại phiên mới có hiệu lực.</p>
+<h2>Bước 7. Bảng nút bấm cho mỗi mục</h2>
+<p>Để khỏi phải gõ, mỗi mục ghim một bảng nút (Làm SNP, BC Ngày, DỌN NGAY…):</p>
+<ul>
+<li>Khai báo nút trong <code>telegram-tab/huong-dan-tab.json</code></li>
+<li>Ghim bảng nút: <code>python3 -I bang-nut.py &lt;số mục&gt;</code></li>
+<li>Ghi rõ nút nào gọi skill nào, hỏi gì, giao gì trong <code>telegram-tab/NUT-TAC-VU.md</code></li>
+</ul>
+<h2>Bước 8. Việc tự chạy không cần ngồi máy (launchd)</h2>
+<p>Các việc báo tự động (cảnh báo ổ cứng, nhắc deadline, thấy link mới thì báo) chạy bằng launchd,</p>
+<p>script để ở <code>~/Library/Application Support/lvteam-tele/</code> (launchd không đọc được ổ rời).</p>
+<p>Sửa script trên ổ SanDisk xong <strong>phải chép đè sang thư mục đó</strong>.</p>
+<p>Xem việc đang bật: <code>launchctl list | grep vn.lvteam</code></p>
+<p>Tắt một việc: <code>launchctl bootout gui/$(id -u)/&lt;tên việc&gt;</code></p>
+<hr>
+<h2>Khi bot không trả lời — kiểm 4 thứ này</h2>
+<ol>
+<li>Máy Mac còn bật? Cửa sổ Terminal phiên bot còn mở?</li>
+<li>Chạy: <code>ps -eo pid,command | grep &quot;claude --channels&quot; | grep -v grep</code> — không có dòng nào là bot tắt.</li>
+<li>Mở lại bằng <code>MỞ LẠI BOT TELE.command</code>, rồi nhắn 1 tin trong nhóm.</li>
+<li>Vẫn im: xem <code>nhat-ky.log</code> trong <code>~/Library/Application Support/lvteam-tele/</code>.</li>
+</ol>
+<p><strong>Lỗi hay gặp</strong></p>
+<ul>
+<li>Mở phiên Claude khác cũng bật Telegram → phiên mới giành mất bot. Đã vá: chỉ phiên mở bằng <code>--channels</code> mới nhận tin.</li>
+<li>Terminal chưa được cấp quyền <strong>Ổ đĩa rời</strong> → không đọc được ổ SanDisk (bật trong Cài đặt hệ thống &gt; Quyền riêng tư).</li>
+<li>Telegram chỉ giữ 1 bàn phím cho cả nhóm → dùng bảng nút ghim trong từng mục, đừng dùng bàn phím ⌨️ chung.</li>
+<li>Bot không có quyền quản lý chủ đề → đổi tên/icon mục phải làm tay trong app Telegram.</li>
+</ul>
+<hr>
+<h2>Tóm tắt 1 câu</h2>
+<p>Token từ BotFather → <code>/telegram:configure</code> → <code>/telegram:access</code> → mở phiên <code>claude --channels …</code> →</p>
+<p>dạy cách trả lời trong <code>CLAUDE.md</code> → ghim bảng nút mỗi mục → việc tự động để launchd.</p>
+<div class="foot">LV TEAM</div>
+</div></body></html>
